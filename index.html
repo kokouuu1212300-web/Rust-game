@@ -258,4 +258,159 @@ return[g(1)+Math.cos(a)*Math.max(g(3),.001),y,g(2)+Math.sin(a)*Math.max(g(4),.00
 const both=f=>[-1,1].map(f);
 const TORSO=loft([[1.93,0,0,0,0],[1.91,0,0,.085,.08],[1.83,0,0,.11,.095],[1.77,0,0,.25,.13],[1.68,0,0,.262,.165],[1.58,0,.008,.25,.178],[1.46,0,.008,.248,.172],[1.34,0,0,.248,.16],[1.2,0,0,.248,.155],[1.08,0,0,.248,.16],[1.02,0,0,0,0]]);
 const BELT=loft([[1.22,0,0,0,0],[1.215,0,0,.234,.155],[1.15,0,0,.24,.159],[1.09,0,0,.256,.172],[1.085,0,0,0,0]]);
+c будує один варіант дерева; far=true - спрощена копія для далекої відстані
+function makeTree(sd,far){let s=sd;const R=()=>(s=s*16807%2147483647)/2147483647,rg=(a,b)=>a+(b-a)*R();
+// окремий генератор для листя, щоб гілки обох копій збігалися
+let ls=sd+991;const LR=()=>(ls=ls*16807%2147483647)/2147483647,lg=(a,b)=>a+(b-a)*LR();
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mu=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
+nm=a=>mu(a,1/(Math.hypot(...a)||1)),X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],jit=k=>[rg(-k,k),rg(-k,k),rg(-k,k)];
+const wood=[],leaf=[[],[],[],[]],tips=[];
+// крива через точки (Catmull-Rom)
+const curve=pts=>u=>{const n=pts.length-1,m=Math.min(u*n,n-1e-6),i=m|0,t=m-i,a=pts[Math.max(i-1,0)],b=pts[i],c=pts[i+1],d=pts[Math.min(i+2,n)];
+return[0,1,2].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t))};
+// труба, що звужується
+function pipe(f,r0,r1,seg,sides){const rings=[];let A=null;
+for(let i=0;i<=seg;i++){const u=i/seg,p=f(u),T0=nm(sub(f(Math.min(1,u+.01)),f(Math.max(0,u-.01))));
+A=A?nm(sub(A,mu(T0,A[0]*T0[0]+A[1]*T0[1]+A[2]*T0[2]))):nm(X(T0,Math.abs(T0[2])<.9?[0,0,1]:[1,0,0]));
+const Bn=X(T0,A),r=r0+(r1-r0)*u,ring=[];for(let j=0;j<=sides;j++){const w=j/sides*2*Math.PI,n=add(mu(A,Math.cos(w)),mu(Bn,Math.sin(w)));ring.push([add(p,mu(n,r)),n])}rings.push(ring)}
+for(let i=0;i<seg;i++)for(let j=0;j<sides;j++)for(const[a,b]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const v=rings[i+a][j+b];wood.push(...v[0],...v[1])}}
+function limb(a,b,r0,r1,bend,seg,sides,show){const d=sub(b,a),len=Math.hypot(...d),
+m=k=>add(add(add(a,mu(d,k)),jit(len*bend*.5)),[0,len*.06,0]),f=curve([a,m(.33),m(.66),b]);if(show)pipe(f,r0,r1,seg,sides);return f}
+const fork=[.05,3.7,0],trunk=curve([[0,.8,0],[-.05,1.8,.03],[.1,2.8,-.03],fork]);
+pipe(trunk,.29,.23,far?6:14,far?7:12);
+// коріння
+for(const[x,z]of[[-.85,.25],[.9,.15],[.15,.85],[-.1,-.85]])pipe(curve([[0,1.25,0],[x*.25,.65,z*.25],[x*.62,.2,z*.62],[x*1.05,-.06,z*1.05]]),.21,.05,far?4:12,far?5:9);
+// крона: [x,y,z,радіус]
+const CL=[[0,8.7,0,1],[-1.4,8.1,.5,1.1],[1.3,8.2,-.4,1],[-2.7,7,-.3,1.1],[2.7,7,.4,1.1],[-3.7,5.4,.3,1],[3.6,5.6,-.2,.9],[-2.5,4.4,1,.8],[2.4,4.8,1.1,.8],[.2,7,1.8,1.1],[-.3,7.1,-1.9,1.1],[-1.5,5.9,1.7,.9],[1.6,5.8,-1.7,.9],[1.5,6.2,1.5,.8],[-1.8,6,-1.6,.9],[-3.4,3.9,-.5,.7],[.3,7.7,.2,1]];
+CL.forEach(([cx,cy,cz,r],n)=>{const end=add([cx,cy,cz],jit(.3)),main=limb(n%3?fork:trunk(.92),end,.13,.035,.25,far?4:9,far?4:7,true);
+tips.push([end,r*.55]);
+for(let i=0;i<7;i++){const t=rg(.45,.95),b=add(end,mu(nm([rg(-1,1),rg(-.5,1),rg(-1,1)]),r*rg(.6,1.15))),
+side=limb(main(t),b,.05*(1.2-t*.5),.012,.3,far?2:5,far?3:5,true);tips.push([b,r*.38]);
+for(let k=0;k<2;k++){const c0=side(rg(.4,.85)),e=add(c0,jit(.65));limb(c0,e,.018,.006,.3,3,3,!far);tips.push([e,.28])}}});
+// листя: кожен листок - ромб; нормаль від центру крони дає об'ємне освітлення
+const count=far?8:30,size=far?.23:.125;
+for(const[c,r]of tips)for(let i=0;i<count;i++){let o;do{o=[lg(-1,1),lg(-1,1),lg(-1,1)]}while(o[0]*o[0]+o[1]*o[1]+o[2]*o[2]>1);
+const p=add(c,mu(o,r)),dir=nm([lg(-1,1),lg(-.6,.5),lg(-1,1)]),w=nm(X(dir,[lg(-.5,.5),1,lg(-.5,.5)])),k=size*lg(.65,1.15),
+n=nm(add(add(mu(nm(sub(p,[0,5.8,0])),.7),mu(nm(o),.45)),[0,.35,0])),
+a=add(p,mu(dir,-k)),b=add(p,mu(w,k*.58)),e=add(p,mu(dir,k)),f=add(p,mu(w,-k*.58));
+// знизу крони темніше, зверху світліше
+const g=Math.max(0,Math.min(3,Math.floor((p[1]-3.5)/1.9+LR()*1.8-.4)));
+for(const q of[a,b,e,a,e,f])leaf[g].push(...q,...n)}
+return{wood:mesh(wood),leaf:leaf.map(mesh)}}
+const TREES=[7,1234,98765].map(sd=>({near:makeTree(sd,false),far:makeTree(sd,true)}));
+const LEAFC=['#5a6b3c','#6f8049','#84935a','#98a56c'];
+// ===== конопля (рослина) =====
+function buildPlantLeaves(){
+  const groups=[[],[],[]];
+  const addTri=(arr,a,b,c)=>{
+    const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+    let n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+    const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
+    for(const p of[a,b,c])arr.push(...p,...n);
+  };
+  const levels=92;
+  for(let i=0;i<levels;i++){
+    const t=i/levels,y=.24+2.95*(1-t),rot=i*2.39996;
+    for(let j=0;j<7;j++){
+      const fan=(j/6-.5)*2.2,ang=rot+fan;
+      const L=(.78-Math.abs(fan)*.3)*(.16+.72*Math.pow(t,.8));
+      const rise=(.55-1.05*t)*L, width=.05*(.16+.72*Math.pow(t,.8));
+      const cx=Math.cos(ang),sz=Math.sin(ang),sideX=-sz,sideZ=cx;
+      const center=(u)=>[cx*(.3+L*u),y+rise*u-.12*u*u,sz*(.3+L*u)];
+      const arr=groups[(i+j)%3];
+      const seg=5;
+      for(let k=0;k<seg;k++){
+        const u=k/seg,v=(k+1)/seg;
+        const p0=center(u),p1=center(v);
+        const w0=width*Math.sin(Math.PI*(u*.92+.04))*(1-u*.72);
+        const w1=width*Math.sin(Math.PI*(v*.92+.04))*(1-v*.72);
+        const a=[p0[0]+sideX*w0,p0[1],p0[2]+sideZ*w0],b=[p0[0]-sideX*w0,p0[1],p0[2]-sideZ*w0];
+        const c=[p1[0]+sideX*w1,p1[1],p1[2]+sideZ*w1],d=[p1[0]-sideX*w1,p1[1],p1[2]-sideZ*w1];
+        addTri(arr,a,b,c);addTri(arr,b,d,c);
+        addTri(arr,c,b,a);addTri(arr,c,d,b);
+      }
+    }
+  }
+  return groups.map(mesh);
+}
+const PLANT_LEAVES=buildPlantLeaves();
+const PLANT_FLOWER=(()=>{
+  const v=[];
+  for(let j=0;j<80;j++){
+    const u=j/80,r=.075*Math.pow(1-u,.7)+.012,a=j*2.4;
+    const x=Math.cos(a)*r,z=Math.sin(a)*r,y=3.15+u*.62;
+    const s=.035*(1-u*.35);
+    const pts=[[x-s,y,z],[x,y+s*1.5,z],[x+s,y,z],[x,y-s*1.5,z],[x,y,z+s],[x,y,z-s]];
+    const faces=[[0,1,4],[1,2,4],[2,3,4],[3,0,4],[1,0,5],[2,1,5],[3,2,5],[0,3,5]];
+    for(const f of faces){
+      const a0=pts[f[0]],b0=pts[f[1]],c0=pts[f[2]];
+      const ab=b0.map((q,k)=>q-a0[k]),ac=c0.map((q,k)=>q-a0[k]);
+      let n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+      const ll=Math.hypot(...n)||1;n=n.map(q=>q/ll);
+      for(const q of[a0,b0,c0])v.push(...q,...n);
+    }
+  }
+  return mesh(v);
+})();
+const plants=[];
+function drawPlant(now,eye){
+  for(const pl of plants){
+    if(Math.hypot(pl.x-eye[0],pl.z-eye[2])>62)continue;
+    const sway=Math.sin(now/900+pl.x)*.018;
+    const B=mul(T(pl.x,0,pl.z),mul(RY(pl.a),mul(RZ(sway),S(1,1,1))));
+    gl.uniform1f(uR,1);
+    draw(CYL,mul(B,mul(T(0,0,0),S(.055,3.45,.055))),'#4d6b2a');
+    gl.uniform1f(uR,0);
+    const colors=['#3f6f2a','#4a7a30','#35632a'];
+    PLANT_LEAVES.forEach((m,k)=>draw(m,B,colors[k]));
+    draw(PLANT_FLOWER,B,'#8066d8');
+  }
+}
+
+// плоский диск для тіні
+const DISC=(()=>{const v=[];for(let i=0;i<32;i++){const a=i/32*2*Math.PI,b=(i+1)/32*2*Math.PI;for(const q of[[0,0,0],[Math.cos(a),0,Math.sin(a)],[Math.cos(b),0,Math.sin(b)]])v.push(...q,0,1,0)}return mesh(v)})();
+
+// світ
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+// дерева розставлені випадково, але не ближче 7 одне від одного
+const MAXT=110,props=[{x:-3.5,z:-11,s:.9,a:.4,v:0,k:0}];
+for(let i=0;i<3000&&props.length<MAXT;i++){const x=rnd()*140-70,z=rnd()*140-70;
+if(Math.hypot(x,z)<10||props.some(o=>Math.hypot(o.x-x,o.z-z)<7))continue;
+props.push({x,z,s:.72+rnd()*.3,a:rnd()*6.283,v:rnd()*3|0,k:0})}
+function world(eye,fx,fz,wide){gl.uniform1f(uR,-1);draw(GROUND,S(110,1,110),'#59702f');
+// малюємо лише дерева в полі зору (не далі туману)
+const vis=[];for(const o of props){const dx=o.x-eye[0],dz=o.z-eye[2],d=Math.hypot(dx,dz);
+if(d>62||(d>9&&(dx*fx+dz*fz)/d<wide))continue;vis.push([d,o])}
+vis.sort((a,b)=>a[0]-b[0]);
+// тіні на землі
+gl.uniform1f(uR,-2);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
+for(const[,o]of vis)draw(DISC,mul(T(o.x,.012,o.z),mul(RY(o.a),S(4.2*o.s,1,3.8*o.s))),'#000000');
+gl.depthMask(true);gl.disable(gl.BLEND);
+// зблизька повна модель (не більше 8), далі спрощена
+vis.forEach(([d,o],i)=>{const m=TREES[o.v][d<24&&i<8?'near':'far'],M=mul(T(o.x,0,o.z),mul(RY(o.a),S(o.s,o.s,o.s)));
+gl.uniform1f(uR,2);draw(m.wood,M,'#74715f');gl.uniform1f(uR,0);m.leaf.forEach((l,j)=>draw(l,M,LEAFC[j]))});
+const nF=performance.now();
+for(let i=felled.length-1;i>=0;i--){const F=felled[i],age=(nF-F.t0)/1000;if(age>8){felled.splice(i,1);continue}
+const o=F.o,d=Math.hypot(o.x-eye[0],o.z-eye[2]);if(d>62)continue;
+const u=Math.min(age/1.6,1),ang=1.45*u*u,m=TREES[o.v][d<24?'near':'far'],
+M=mul(T(o.x,0,o.z),mul(RY(F.dir),mul(RX(ang),mul(RY(o.a),S(o.s,o.s,o.s)))));
+gl.uniform1f(uR,2);draw(m.wood,M,'#74715f');gl.uniform1f(uR,0);m.leaf.forEach((l,j)=>draw(l,M,LEAFC[j]))}
+gl.uniform1f(uR,0);drawPlant(nF,eye)}
+
+// персонаж
+const SKIN='#f5c4a6',PANTS='#83353a',HAIR='#f5d406',BEARD='#3b2a22';
+const P={x:0,z:0,a:0,walk:0,amp:0};
+// гладкі форми персонажа
+function surf(fn,U=36,V=40){const v=[],e=.002,sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+pt=(u,t)=>{const c=Math.min(1-e,Math.max(e,u)),du=sub(fn(c+e,t),fn(c-e,t)),dv=sub(fn(c,t+e),fn(c,t-e));
+let n=[dv[1]*du[2]-dv[2]*du[1],dv[2]*du[0]-dv[0]*du[2],dv[0]*du[1]-dv[1]*du[0]];const l=Math.hypot(...n)||1;v.push(...fn(u,t),n[0]/l,n[1]/l,n[2]/l)};
+for(let i=0;i<U;i++)for(let j=0;j<V;j++)for(const[p,q]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])pt((i+p)/U,(j+q)/V);return mesh(v)}
+// плавна форма по перерізах [y,x,z,ширина,глибина], згори вниз
+function loft(R,hem){const n=R.length-1,cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+return surf((u,v)=>{const s=Math.min(u*n,n-1e-6),i=s|0,t=s-i,g=k=>cr(R[Math.max(i-1,0)][k],R[i][k],R[i+1][k],R[Math.min(i+2,n)][k],t),a=v*2*Math.PI;
+let y=g(0);if(hem){const z=Math.abs((v*9%1+1)%1-.5)*2;y-=Math.max(0,(u-.82)/.18)*z*.085}
+return[g(1)+Math.cos(a)*Math.max(g(3),.001),y,g(2)+Math.sin(a)*Math.max(g(4),.001)]},48,54)}
+const both=f=>[-1,1].map(f);
+const TORSO=loft([[1.93,0,0,0,0],[1.91,0,0,.085,.08],[1.83,0,0,.11,.095],[1.77,0,0,.25,.13],[1.68,0,0,.262,.165],[1.58,0,.008,.25,.178],[1.46,0,.008,.248,.172],[1.34,0,0,.248,.16],[1.2,0,0,.248,.155],[1.08,0,0,.248,.16],[1.02,0,0,0,0]]);
+const BELT=loft([[1.22,0,0,0,0],[1.215,0,0,.234,.155],[1.15,0,0,.24,.159],[1.09,0,0,.256,.172],[1.085,0,0,0,0]]);
 c
