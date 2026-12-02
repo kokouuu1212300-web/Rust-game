@@ -2,16 +2,59 @@
 <html lang="uk"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Виживання 3D</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#4f86bd,#b8c7cc 52%,#b8c7cc);touch-action:none;user-select:none}
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#4f86bd,#b8c7cc 52%,#b8c7cc);touch-action:none;user-select:none}
 canvas{width:100%;height:100%;display:block}
+#bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:5px}
+#bar button{width:min(56px,14vw);aspect-ratio:1;background:#0007;border:2px solid #fff5;border-radius:6px;padding:0}
+#bar button.on{border:3px solid #ffd406;background:#fff3}
+#bar{gap:3px}#bar button{background:#8885;border:0;border-radius:0;position:relative}
+#bar button.on{border:0;background:#2f7fc4cc}
+#bar button:first-child::after{content:'';position:absolute;left:0;top:4px;bottom:4px;width:4px;background:#86b83c}
+#bar svg{width:100%;height:100%}
 #throw{position:fixed;right:18px;bottom:46%;width:70px;height:70px;border-radius:50%;border:2px solid #fff8;background:#0005;color:#fff;font:bold 12px sans-serif}
 #throw[hidden]{display:none}
 #xh{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;display:none;transform:none;zoom:1}
 #xh::before,#xh::after{content:'';position:absolute;left:15px;top:-3px;width:4px;height:40px;background:#e8322a;border-radius:2px;box-shadow:0 0 2px #0008}
 #xh::before{transform:rotate(45deg)}#xh::after{transform:rotate(-45deg)}
 #xh.on{display:block}
-</style></head><body>
-<canvas id="c"></canvas><div id="xh"></div>
+#stats{position:fixed;right:10px;bottom:12px;display:flex;flex-direction:column;gap:3px;pointer-events:none;font:bold 13px sans-serif;color:#fff}
+#stats div{width:min(130px,32vw);height:20px;position:relative;background:#0006}
+#stats i{position:absolute;left:0;top:0;bottom:0}
+#stats b{position:absolute;left:24px;top:0;line-height:20px;text-shadow:0 0 2px #000}
+#stats em{position:absolute;left:0;top:0;width:20px;line-height:20px;text-align:center;font-style:normal;background:#0004;z-index:1}
+#pick{position:fixed;right:10px;bottom:92px;display:flex;flex-direction:column-reverse;gap:3px;align-items:flex-end;pointer-events:none}
+#pick span{background:#0007;color:#fff;font:bold 15px sans-serif;padding:4px 10px;border-radius:3px;animation:pk 1.8s forwards}
+#pick span u{text-decoration:none;color:#9be04a;margin-right:5px}
+@keyframes pk{0%{opacity:0;transform:translateY(10px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+#menu{--w:clamp(250px,min(40vw,62vh),560px);--cream:#d9d2bf;--red:#c13b27;position:fixed;inset:0;z-index:20;font-family:Roboto,"Segoe UI","Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+#menu .logo{position:absolute;left:0;top:0;width:var(--w);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--w)*.05);padding:calc(var(--w)*.055);background:#45432d;color:var(--cream)}
+#menu .logo svg{flex:none;width:calc(var(--w)*.19);height:calc(var(--w)*.19)}
+#menu .logo b{font-family:Impact,"Arial Narrow Bold","Roboto Condensed",sans-serif;font-weight:900;font-size:calc(var(--w)*.088);letter-spacing:.03em;line-height:1;white-space:nowrap}
+#play{position:absolute;left:0;bottom:0;width:var(--w);height:calc(var(--w)*.38);box-sizing:border-box;margin:0;padding:0 0 0 calc(var(--w)*.2);border:0;border-radius:0;background:#403e2b;color:var(--cream);font-family:inherit;font-size:calc(var(--w)*.078);font-weight:500;line-height:1;text-align:left;cursor:pointer;transition:background .15s,box-shadow .15s}
+#play:hover,#play:focus-visible{background:#58563b;box-shadow:inset calc(var(--w)*.02) 0 0 var(--red);outline:0}
+#play:active{background:#34321f}
+#menu .logo,#play{animation:menu-in .7s cubic-bezier(.2,.8,.2,1) backwards}
+#play{animation-delay:.15s}
+@keyframes menu-in{from{transform:translateX(-100%)}}
+#menu.go{pointer-events:none}
+#menu.go .logo,#menu.go #play{transform:translateX(-100%);transition:transform .45s cubic-bezier(.5,0,.8,.4)}
+#bar,#throw{transition:opacity .5s}
+body.menu #bar,body.menu #throw{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#menu .logo,#play{animation:none}#menu.go .logo,#menu.go #play{transition:none}}
+#stats{transition:opacity .5s}
+body.menu #stats,body.menu #pick{opacity:0;pointer-events:none}
+body.menu #xh{display:none}
+</style></head><body class="menu">
+<canvas id="c"></canvas><div id="bar"></div><div id="pick"></div><div id="stats"><div><em>✚</em><i style="width:100%;background:#86b83c"></i><b>100</b></div><div><em>💧</em><i style="width:100%;background:#3a9bdc"></i><b>100</b></div><div><em>🍖</em><i style="width:100%;background:#e8821e"></i><b>100</b></div></div><div id="xh"></div>
+<div id="menu"><div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#c13b27"/><path d="M7 24L10 14L18 9L29 11L33 20L30 28L18 31L9 29Z" fill="#d9d2bf"/><path d="M10 14L18 9L29 11L22 17Z" fill="#fff" opacity=".4"/><path d="M9 25L19 26L31 22" stroke="#7d2418" stroke-width="1.6" fill="none"/></svg><b>ВИЖИВАННЯ</b></div><button id="play" type="button">PLAY GAME</button></div>
+<script>
+var menuOn=true;
+(()=>{const m=document.getElementById('menu');
+function start(){if(!menuOn)return;menuOn=false;document.body.classList.remove('menu');m.classList.add('go');setTimeout(()=>m.remove(),700)}
+document.getElementById('play').addEventListener('click',start);
+for(const t of['keydown','keyup','wheel'])addEventListener(t,e=>{if(!menuOn)return;if(t=='keydown'&&(e.code=='Enter'||e.code=='Space')){e.preventDefault();start()}e.stopImmediatePropagation()},true)})();
+</script>
 <script>
 const c=document.getElementById('c'),gl=c.getContext('webgl',{antialias:true});
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
@@ -59,140 +102,160 @@ gl.uniformMatrix4fv(uM,false,M);gl.uniform3fv(uC,hex(col));gl.uniform1f(uO,0);gl
 if(line){gl.uniform1f(uO,.013);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.drawArrays(gl.TRIANGLES,0,m.n);gl.disable(gl.CULL_FACE)}}
 const part=(m,B,x,y,z,sx,sy,sz,col)=>draw(m,mul(B,mul(T(x,y,z),S(sx,sy,sz))),col);
 
-const props=[],plants=[],felled=[];
-function world(eye){gl.uniform1f(uR,-1);draw(GROUND,S(110,1,110),'#59702f');gl.uniform1f(uR,0)}
+// ===== дерева =====
+// будує один варіант дерева; far=true - спрощена копія для далекої відстані
+function makeTree(sd,far){let s=sd;const R=()=>(s=s*16807%2147483647)/2147483647,rg=(a,b)=>a+(b-a)*R();
+// окремий генератор для листя, щоб гілки обох копій збігалися
+let ls=sd+991;const LR=()=>(ls=ls*16807%2147483647)/2147483647,lg=(a,b)=>a+(b-a)*LR();
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mu=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
+nm=a=>mu(a,1/(Math.hypot(...a)||1)),X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],jit=k=>[rg(-k,k),rg(-k,k),rg(-k,k)];
+const wood=[],leaf=[[],[],[],[]],tips=[];
+// крива через точки (Catmull-Rom)
+const curve=pts=>u=>{const n=pts.length-1,m=Math.min(u*n,n-1e-6),i=m|0,t=m-i,a=pts[Math.max(i-1,0)],b=pts[i],c=pts[i+1],d=pts[Math.min(i+2,n)];
+return[0,1,2].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t))};
+// труба, що звужується
+function pipe(f,r0,r1,seg,sides){const rings=[];let A=null;
+for(let i=0;i<=seg;i++){const u=i/seg,p=f(u),T0=nm(sub(f(Math.min(1,u+.01)),f(Math.max(0,u-.01))));
+A=A?nm(sub(A,mu(T0,A[0]*T0[0]+A[1]*T0[1]+A[2]*T0[2]))):nm(X(T0,Math.abs(T0[2])<.9?[0,0,1]:[1,0,0]));
+const Bn=X(T0,A),r=r0+(r1-r0)*u,ring=[];for(let j=0;j<=sides;j++){const w=j/sides*2*Math.PI,n=add(mu(A,Math.cos(w)),mu(Bn,Math.sin(w)));ring.push([add(p,mu(n,r)),n])}rings.push(ring)}
+for(let i=0;i<seg;i++)for(let j=0;j<sides;j++)for(const[a,b]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const v=rings[i+a][j+b];wood.push(...v[0],...v[1])}}
+function limb(a,b,r0,r1,bend,seg,sides,show){const d=sub(b,a),len=Math.hypot(...d),
+m=k=>add(add(add(a,mu(d,k)),jit(len*bend*.5)),[0,len*.06,0]),f=curve([a,m(.33),m(.66),b]);if(show)pipe(f,r0,r1,seg,sides);return f}
+const fork=[.05,3.7,0],trunk=curve([[0,.8,0],[-.05,1.8,.03],[.1,2.8,-.03],fork]);
+pipe(trunk,.29,.23,far?6:14,far?7:12);
+// коріння
+for(const[x,z]of[[-.85,.25],[.9,.15],[.15,.85],[-.1,-.85]])pipe(curve([[0,1.25,0],[x*.25,.65,z*.25],[x*.62,.2,z*.62],[x*1.05,-.06,z*1.05]]),.21,.05,far?4:12,far?5:9);
+// крона: [x,y,z,радіус]
+const CL=[[0,8.7,0,1],[-1.4,8.1,.5,1.1],[1.3,8.2,-.4,1],[-2.7,7,-.3,1.1],[2.7,7,.4,1.1],[-3.7,5.4,.3,1],[3.6,5.6,-.2,.9],[-2.5,4.4,1,.8],[2.4,4.8,1.1,.8],[.2,7,1.8,1.1],[-.3,7.1,-1.9,1.1],[-1.5,5.9,1.7,.9],[1.6,5.8,-1.7,.9],[1.5,6.2,1.5,.8],[-1.8,6,-1.6,.9],[-3.4,3.9,-.5,.7],[.3,7.7,.2,1]];
+CL.forEach(([cx,cy,cz,r],n)=>{const end=add([cx,cy,cz],jit(.3)),main=limb(n%3?fork:trunk(.92),end,.13,.035,.25,far?4:9,far?4:7,true);
+tips.push([end,r*.55]);
+for(let i=0;i<7;i++){const t=rg(.45,.95),b=add(end,mu(nm([rg(-1,1),rg(-.5,1),rg(-1,1)]),r*rg(.6,1.15))),
+side=limb(main(t),b,.05*(1.2-t*.5),.012,.3,far?2:5,far?3:5,true);tips.push([b,r*.38]);
+for(let k=0;k<2;k++){const c0=side(rg(.4,.85)),e=add(c0,jit(.65));limb(c0,e,.018,.006,.3,3,3,!far);tips.push([e,.28])}}});
+// листя: кожен листок - ромб; нормаль від центру крони дає об'ємне освітлення
+const count=far?8:30,size=far?.23:.125;
+for(const[c,r]of tips)for(let i=0;i<count;i++){let o;do{o=[lg(-1,1),lg(-1,1),lg(-1,1)]}while(o[0]*o[0]+o[1]*o[1]+o[2]*o[2]>1);
+const p=add(c,mu(o,r)),dir=nm([lg(-1,1),lg(-.6,.5),lg(-1,1)]),w=nm(X(dir,[lg(-.5,.5),1,lg(-.5,.5)])),k=size*lg(.65,1.15),
+n=nm(add(add(mu(nm(sub(p,[0,5.8,0])),.7),mu(nm(o),.45)),[0,.35,0])),
+a=add(p,mu(dir,-k)),b=add(p,mu(w,k*.58)),e=add(p,mu(dir,k)),f=add(p,mu(w,-k*.58));
+// знизу крони темніше, зверху світліше
+const g=Math.max(0,Math.min(3,Math.floor((p[1]-3.5)/1.9+LR()*1.8-.4)));
+for(const q of[a,b,e,a,e,f])leaf[g].push(...q,...n)}
+return{wood:mesh(wood),leaf:leaf.map(mesh)}}
+const TREES=[7,1234,98765].map(sd=>({near:makeTree(sd,false),far:makeTree(sd,true)}));
+const LEAFC=['#5a6b3c','#6f8049','#84935a','#98a56c'];
+// ===== конопля (рослина) =====
+function buildPlantLeaves(){
+  const groups=[[],[],[]];
+  const addTri=(arr,a,b,c)=>{
+    const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+    let n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+    const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
+    for(const p of[a,b,c])arr.push(...p,...n);
+  };
+  const levels=92;
+  for(let i=0;i<levels;i++){
+    const t=i/levels,y=.24+2.95*(1-t),rot=i*2.39996;
+    for(let j=0;j<7;j++){
+      const fan=(j/6-.5)*2.2,ang=rot+fan;
+      const L=(.78-Math.abs(fan)*.3)*(.16+.72*Math.pow(t,.8));
+      const rise=(.55-1.05*t)*L, width=.05*(.16+.72*Math.pow(t,.8));
+      const cx=Math.cos(ang),sz=Math.sin(ang),sideX=-sz,sideZ=cx;
+      const center=(u)=>[cx*(.3+L*u),y+rise*u-.12*u*u,sz*(.3+L*u)];
+      const arr=groups[(i+j)%3];
+      const seg=5;
+      for(let k=0;k<seg;k++){
+        const u=k/seg,v=(k+1)/seg;
+        const p0=center(u),p1=center(v);
+        const w0=width*Math.sin(Math.PI*(u*.92+.04))*(1-u*.72);
+        const w1=width*Math.sin(Math.PI*(v*.92+.04))*(1-v*.72);
+        const a=[p0[0]+sideX*w0,p0[1],p0[2]+sideZ*w0],b=[p0[0]-sideX*w0,p0[1],p0[2]-sideZ*w0];
+        const c=[p1[0]+sideX*w1,p1[1],p1[2]+sideZ*w1],d=[p1[0]-sideX*w1,p1[1],p1[2]-sideZ*w1];
+        addTri(arr,a,b,c);addTri(arr,b,d,c);
+        addTri(arr,c,b,a);addTri(arr,c,d,b);
+      }
+    }
+  }
+  return groups.map(mesh);
+}
+const PLANT_LEAVES=buildPlantLeaves();
+const PLANT_FLOWER=(()=>{
+  const v=[];
+  for(let j=0;j<80;j++){
+    const u=j/80,r=.075*Math.pow(1-u,.7)+.012,a=j*2.4;
+    const x=Math.cos(a)*r,z=Math.sin(a)*r,y=3.15+u*.62;
+    const s=.035*(1-u*.35);
+    const pts=[[x-s,y,z],[x,y+s*1.5,z],[x+s,y,z],[x,y-s*1.5,z],[x,y,z+s],[x,y,z-s]];
+    const faces=[[0,1,4],[1,2,4],[2,3,4],[3,0,4],[1,0,5],[2,1,5],[3,2,5],[0,3,5]];
+    for(const f of faces){
+      const a0=pts[f[0]],b0=pts[f[1]],c0=pts[f[2]];
+      const ab=b0.map((q,k)=>q-a0[k]),ac=c0.map((q,k)=>q-a0[k]);
+      let n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+      const ll=Math.hypot(...n)||1;n=n.map(q=>q/ll);
+      for(const q of[a0,b0,c0])v.push(...q,...n);
+    }
+  }
+  return mesh(v);
+})();
+const plants=[];
+function drawPlant(now,eye){
+  for(const pl of plants){
+    if(Math.hypot(pl.x-eye[0],pl.z-eye[2])>62)continue;
+    const sway=Math.sin(now/900+pl.x)*.018;
+    const B=mul(T(pl.x,0,pl.z),mul(RY(pl.a),mul(RZ(sway),S(1,1,1))));
+    gl.uniform1f(uR,1);
+    draw(CYL,mul(B,mul(T(0,0,0),S(.055,3.45,.055))),'#4d6b2a');
+    gl.uniform1f(uR,0);
+    const colors=['#3f6f2a','#4a7a30','#35632a'];
+    PLANT_LEAVES.forEach((m,k)=>draw(m,B,colors[k]));
+    draw(PLANT_FLOWER,B,'#8066d8');
+  }
+}
+
+// плоский диск для тіні
+const DISC=(()=>{const v=[];for(let i=0;i<32;i++){const a=i/32*2*Math.PI,b=(i+1)/32*2*Math.PI;for(const q of[[0,0,0],[Math.cos(a),0,Math.sin(a)],[Math.cos(b),0,Math.sin(b)]])v.push(...q,0,1,0)}return mesh(v)})();
+
+// світ
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+// дерева розставлені випадково, але не ближче 7 одне від одного
+const MAXT=110,props=[{x:-3.5,z:-11,s:.9,a:.4,v:0,k:0}];
+for(let i=0;i<3000&&props.length<MAXT;i++){const x=rnd()*140-70,z=rnd()*140-70;
+if(Math.hypot(x,z)<10||props.some(o=>Math.hypot(o.x-x,o.z-z)<7))continue;
+props.push({x,z,s:.72+rnd()*.3,a:rnd()*6.283,v:rnd()*3|0,k:0})}
+function world(eye,fx,fz,wide){gl.uniform1f(uR,-1);draw(GROUND,S(110,1,110),'#59702f');
+// малюємо лише дерева в полі зору (не далі туману)
+const vis=[];for(const o of props){const dx=o.x-eye[0],dz=o.z-eye[2],d=Math.hypot(dx,dz);
+if(d>62||(d>9&&(dx*fx+dz*fz)/d<wide))continue;vis.push([d,o])}
+vis.sort((a,b)=>a[0]-b[0]);
+// тіні на землі
+gl.uniform1f(uR,-2);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
+for(const[,o]of vis)draw(DISC,mul(T(o.x,.012,o.z),mul(RY(o.a),S(4.2*o.s,1,3.8*o.s))),'#000000');
+gl.depthMask(true);gl.disable(gl.BLEND);
+// зблизька повна модель (не більше 8), далі спрощена
+vis.forEach(([d,o],i)=>{const m=TREES[o.v][d<24&&i<8?'near':'far'],M=mul(T(o.x,0,o.z),mul(RY(o.a),S(o.s,o.s,o.s)));
+gl.uniform1f(uR,2);draw(m.wood,M,'#74715f');gl.uniform1f(uR,0);m.leaf.forEach((l,j)=>draw(l,M,LEAFC[j]))});
+const nF=performance.now();
+for(let i=felled.length-1;i>=0;i--){const F=felled[i],age=(nF-F.t0)/1000;if(age>8){felled.splice(i,1);continue}
+const o=F.o,d=Math.hypot(o.x-eye[0],o.z-eye[2]);if(d>62)continue;
+const u=Math.min(age/1.6,1),ang=1.45*u*u,m=TREES[o.v][d<24?'near':'far'],
+M=mul(T(o.x,0,o.z),mul(RY(F.dir),mul(RX(ang),mul(RY(o.a),S(o.s,o.s,o.s)))));
+gl.uniform1f(uR,2);draw(m.wood,M,'#74715f');gl.uniform1f(uR,0);m.leaf.forEach((l,j)=>draw(l,M,LEAFC[j]))}
+gl.uniform1f(uR,0);drawPlant(nF,eye)}
+
+// персонаж
+const SKIN='#f5c4a6',PANTS='#83353a',HAIR='#f5d406',BEARD='#3b2a22';
 const P={x:0,z:0,a:0,walk:0,amp:0};
+// гладкі форми персонажа
 function surf(fn,U=36,V=40){const v=[],e=.002,sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
 pt=(u,t)=>{const c=Math.min(1-e,Math.max(e,u)),du=sub(fn(c+e,t),fn(c-e,t)),dv=sub(fn(c,t+e),fn(c,t-e));
 let n=[dv[1]*du[2]-dv[2]*du[1],dv[2]*du[0]-dv[0]*du[2],dv[0]*du[1]-dv[1]*du[0]];const l=Math.hypot(...n)||1;v.push(...fn(u,t),n[0]/l,n[1]/l,n[2]/l)};
 for(let i=0;i<U;i++)for(let j=0;j<V;j++)for(const[p,q]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])pt((i+p)/U,(j+q)/V);return mesh(v)}
-// камінь: нерівна форма з горизонтальними тріщинами
-const noise=(x,y,z)=>Math.sin(x*3.1+y*1.7)*Math.sin(y*2.9+z*2.3)*Math.sin(z*3.7+x*1.3);
-const STONE=surf((u,v)=>{const a=v*2*Math.PI,t=u*Math.PI,x=Math.sin(t)*Math.cos(a),y=Math.cos(t),z=Math.sin(t)*Math.sin(a),
-bulge=1+.13*noise(x,y,z)+.06*noise(x*2.4+1,y*2.4,z*2.4)+.018*noise(x*7,y*7,z*7),
-groove=1-.09*Math.exp(-(((y+.28)/.055)**2))-.07*Math.exp(-(((y+.62)/.05)**2)),
-p=c=>Math.sign(c)*Math.abs(c)**.85;return[p(x)*bulge*groove,p(y)*bulge,p(z)*bulge*groove]},64,72);
-// ланцюжок плавних відрізків між точками [x,y,z,радіус]
-function tubeH(M,pts,col){const V=[0,1,2,3].map(()=>[]);
-const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),n=pts.length-1;
-const at=u=>{const s=Math.min(u*n,n-1e-6),i=s|0,t=s-i;return[0,1,2,3].map(k=>cr(pts[Math.max(i-1,0)][k],pts[i][k],pts[i+1][k],pts[Math.min(i+2,n)][k],t))};
-const key=JSON.stringify(pts);
-if(!tubeH.c[key])tubeH.c[key]=surf((u,v)=>{const e=.006,uu=Math.min(1-e,Math.max(e,u)),p=at(uu),p0=at(uu-e),p1=at(uu+e);
-let T0=[0,1,2].map(k=>p1[k]-p0[k]);const nm=a=>{const l=Math.hypot(...a)||1;return a.map(c=>c/l)},X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-T0=nm(T0);const A=nm(X(T0,[0,.2,1])),Bn=X(T0,A),w=v*2*Math.PI;
-// округлі кінці
-const end=.07,cap=u<end?Math.sqrt(Math.max(0,1-((end-u)/end)**2)):u>1-end?Math.sqrt(Math.max(0,1-((u-1+end)/end)**2)):1,r=p[3]*cap,c=at(u);
-return[0,1,2].map(k=>c[k]+(A[k]*Math.cos(w)-Bn[k]*Math.sin(w))*r)},44,20);
-draw(tubeH.c[key],M,col)}
-tubeH.c={};
-const NAIL='#d9a28c',HSKIN='#d49a7e';
-function hands(M){
-// ліва: передпліччя, долоня під каменем, великий палець спереду
-tubeH(M,[[-1.15,-3.4,2.3,.19],[-.52,-1.15,.25,.135],[-.35,-.72,.1,.095],[-.265,-.52,.02,.068],[-.215,-.43,0,.095]],HSKIN);
-tubeH(M,[[-.27,-.5,.03,.07],[-.235,-.37,.13,.075],[-.225,-.22,.25,.052],[-.2,-.1,.27,.044],[-.19,-.035,.255,.034]],HSKIN);
-tubeH(M,[[-.23,-.45,0,.088],[-.08,-.38,-.02,.078],[.01,-.31,0,.05]],HSKIN);
-draw(SPH,mul(M,mul(T(-.19,-.055,.287),mul(RZ(-.2),S(.022,.043,.01)))),NAIL);
-// права
-tubeH(M,[[1.35,-3.4,2.3,.19],[.72,-1.12,.25,.135],[.55,-.7,.1,.095],[.44,-.47,.02,.07],[.37,-.37,0,.095]],HSKIN);
-tubeH(M,[[.43,-.45,.03,.072],[.415,-.28,.13,.075],[.405,-.1,.23,.054],[.385,.04,.23,.045],[.365,.11,.21,.034]],HSKIN);
-tubeH(M,[[.39,-.39,0,.088],[.24,-.37,-.02,.078],[.13,-.31,0,.05]],HSKIN);
-draw(SPH,mul(M,mul(T(.37,.09,.246),mul(RZ(.25),S(.022,.043,.01)))),NAIL);}
-
-// удар каменем: замах, різкий удар, повернення
-let swing=-1,equip=0;const DUR=1;
-const KEY=[[0,0,0,0,0,0,0],[.36,-.06,.92,.3,1.15,0,.05],[.46,-.06,.98,.33,1.3,0,.05],[.6,-.1,-.2,-.5,-1.05,.1,.08],[.68,-.1,-.23,-.47,-.95,.09,.07],[1,0,0,0,0,0,0]];
-function pose(t){let i=0;while(i<KEY.length-2&&t>KEY[i+1][0])i++;const a=KEY[i],b=KEY[i+1];let k=(t-a[0])/(b[0]-a[0]);k=i==1?k*k:k*k*(3-2*k);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*k)}
-let held=true,throwing=false,rock=null;
-const fwd=()=>[-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
-function toss(){if(held&&swing<0&&equip>=1){swing=0;throwing=true}}
-function release(){const f=fwd();held=false;rock={p:[P.x+f[0]*.7,1.75+f[1]*.7,P.z+f[2]*.7],v:[f[0]*15,f[1]*15+2.5,f[2]*15],spin:0,age:0}}
-function flying(dt){if(!rock)return;const p=rock.p,v=rock.v,R=.14;rock.age+=dt;v[1]-=14*dt;const st=Math.max(1,Math.ceil(Math.hypot(...v)*dt/.12));for(let n=0;n<st;n++){for(let i=0;i<3;i++)p[i]+=v[i]*dt/st;
-for(const o of props){const dx=p[0]-o.x,dz=p[2]-o.z,q=Math.hypot(dx,dz),m=.29*o.s+R;
-if(q<m&&q>0&&p[1]<4*o.s){const nx=dx/q,nz=dz/q,vn=v[0]*nx+v[2]*nz;p[0]=o.x+nx*m;p[2]=o.z+nz*m;if(vn<0){v[0]-=1.4*vn*nx;v[2]-=1.4*vn*nz;v[0]*=.6;v[2]*=.6}}}}
-if(p[1]<R){p[1]=R;v[1]=v[1]<-1.5?-v[1]*.3:0;const fr=Math.pow(.04,dt);v[0]*=fr;v[2]*=fr;if(v[1]>0){v[0]*=.7;v[2]*=.7}}
-for(const i of[0,2])if(Math.abs(p[i])>75){p[i]=Math.sign(p[i])*75;v[i]*=-.4}
-rock.spin+=Math.hypot(v[0],v[2])*dt*3;
-gl.uniform1f(uR,1);draw(STONE,mul(T(...p),mul(RY(Math.atan2(v[0],v[2])||0),mul(RX(rock.spin),S(.2,.14,.15)))),'#7d776e');gl.uniform1f(uR,0);
-// підняти: підійди до каменя
-if(rock.age>.8&&Math.hypot(p[0]-P.x,p[2]-P.z)<1.1&&Math.hypot(...v)<2){rock=null;held=true;equip=0}}
-// ===== інвентар, рубання дерев і збір коноплі =====
-const WOOD_X=5,WOOD_MISS=2,TREE_WOOD=80,HEMP_CLOTH=10,REACH=3.6;
-const HEMP_EVERY=10*60*1000,HEMP_BATCH=3,HEMP_START=12,HEMP_MAX=20; // нова конопля кожні 10 хв
-const TREE_EVERY=15*60*1000,TREE_BATCH=5,TREE_MAX=150; // нові дерева кожні 15 хв
-let wood=0,cloth=0,struck=false,VPg=null,xhT=0;
-const xh=document.getElementById('xh');
-const showInv=()=>{};
-function rayCyl(e,f,cx,cz,r,h,RR=REACH){const dx=cx-e[0],dz=cz-e[2],a=f[0]*f[0]+f[2]*f[2];if(a<1e-6)return -1;
-const tc=(dx*f[0]+dz*f[2])/a,px=e[0]+f[0]*tc-cx,pz=e[2]+f[2]*tc-cz,d2=px*px+pz*pz;if(d2>r*r)return -1;
-const t=tc-Math.sqrt((r*r-d2)/a),tt=Math.max(t,0),y=e[1]+f[1]*tt;if(tc<0||tt>RR||y<0||y>h)return -1;return tt}
-const popup=()=>{};
-const markR=o=>.27*o.s;
-function newMark(o){const old=o.mk,base=Math.atan2(P.z-o.z,P.x-o.x);let m;
-for(let n=0;n<20;n++){m={th:base+(Math.random()-.5)*1.5,y:(1+Math.random()*1.6)*o.s};
-if(!old||Math.hypot((m.th-old.th)*markR(o),m.y-old.y)>.5)break}o.mk=m}
-function treeMark(o){if(!o.mk)newMark(o);return[o.x+Math.cos(o.mk.th)*markR(o),o.mk.y,o.z+Math.sin(o.mk.th)*markR(o)]}
-// хрестик прив'язаний до дерева, на яке дивишся
-function updateMark(){let show=false;
-if(held&&VPg){const e=[P.x,1.75,P.z],f=fwd();let best=-1,obj=null;
-for(const o of props){const t=rayCyl(e,f,o.x,o.z,.4*o.s+.12,4.5*o.s);if(t>=0&&(best<0||t<best)){best=t;obj=o}}
-if(obj&&obj.mk){const p=treeMark(obj),nx=Math.cos(obj.mk.th),nz=Math.sin(obj.mk.th),vx=P.x-p[0],vz=P.z-p[2];
-if((nx*vx+nz*vz)/Math.hypot(vx,vz)>.15){const V=VPg,x=V[0]*p[0]+V[4]*p[1]+V[8]*p[2]+V[12],y=V[1]*p[0]+V[5]*p[1]+V[9]*p[2]+V[13],w=V[3]*p[0]+V[7]*p[1]+V[11]*p[2]+V[15];
-if(w>0){xh.style.left=(x/w+1)/2*innerWidth+'px';xh.style.top=(1-y/w)/2*innerHeight+'px';show=true}}}}
-xh.classList.toggle('on',show)}
-// вільна точка на карті: не біля гравця, дерев і рослин
-function spot(minTree){for(let i=0;i<300;i++){const x=Math.random()*140-70,z=Math.random()*140-70;
-if(Math.hypot(x-P.x,z-P.z)<5)continue;
-if(props.some(o=>Math.hypot(o.x-x,o.z-z)<minTree)||plants.some(o=>Math.hypot(o.x-x,o.z-z)<2.5))continue;return[x,z]}return null}
-function strike(){const e=[P.x,1.75,P.z],f=fwd();let best=-1,kind=null,obj=null;
-for(const o of props){const t=rayCyl(e,f,o.x,o.z,.4*o.s+.12,4.5*o.s);if(t>=0&&(best<0||t<best)){best=t;kind='tree';obj=o}}
-for(const pl of plants){const t=rayCyl(e,f,pl.x,pl.z,.4,3.5);if(t>=0&&(best<0||t<best)){best=t;kind='hemp';obj=pl}}
-if(!kind)return;const hp=[e[0]+f[0]*best,e[1]+f[1]*best,e[2]+f[2]*best];
-if(kind=='tree'){if(obj.w===undefined)obj.w=TREE_WOOD;const mk=obj.mk&&treeMark(obj),onX=!mk||Math.hypot(hp[0]-mk[0],hp[1]-mk[1],hp[2]-mk[2])<.5,g=Math.min(onX?WOOD_X:WOOD_MISS,obj.w);obj.w-=g;wood+=g;popup('Дерево',g);newMark(obj);if(obj.w<=0){const i=props.indexOf(obj);if(i>=0)props.splice(i,1);felled.push({o:obj,t0:performance.now(),dir:Math.atan2(obj.x-P.x,obj.z-P.z)})}}
-else{cloth+=HEMP_CLOTH;popup('Тканина',HEMP_CLOTH);plants.splice(plants.indexOf(obj),1)}
-showInv()}
-
-function viewmodel(Pm,as,now,dt){
-btn.hidden=!held;
-if(!held&&swing<0)return;
-equip=Math.min(1,equip+dt*3.5);
-if(swing>=0){swing+=dt/DUR;if(!throwing&&!struck&&swing>=.6){struck=true;strike()}if(throwing&&held&&swing>=.54)release();if(swing>=1){swing=-1;throwing=false}}
-const[x,y,z,rx,ry,rz]=swing>=0?pose(swing):[0,0,0,0,0,0],d=Math.max(1.12,.95/as),down=(1-equip)**2,
-bx=Math.cos(P.walk)*.016*P.amp,by=Math.abs(Math.sin(P.walk))*.022*P.amp+Math.sin(now/650)*.006;
-const M=mul(T((as<1?0:.05)+x+bx,-.2-(d-1.12)*.4+y-by-down*.9,-d+z),mul(RY(ry),mul(RX(rx+down*.7),RZ(rz))));
-gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(uVP,false,Pm);gl.uniform3fv(uE,[0,0,0]);
-if(held){gl.uniform1f(uR,1);draw(STONE,mul(M,mul(T(.065,-.06,.02),mul(RZ(.13),S(.37,.25,.24)))),'#8a8278')}
-gl.uniform1f(uR,.16);gl.uniform1f(uF,.3);hands(M);gl.uniform1f(uR,0);gl.uniform1f(uF,0)}
-
-// керування: ліва половина — рух, права — камера
-let yaw=0,pitch=0;const btn=document.createElement('button');btn.id='throw';btn.textContent='КИНУТИ';document.body.appendChild(btn);btn.addEventListener('pointerdown',e=>{e.stopPropagation();toss()});const hit=()=>{if(held&&swing<0&&equip>=1){swing=0;struck=false}};const keys={},touch={};
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space')hit();if(e.code=='KeyG')toss();});
-addEventListener('keyup',e=>keys[e.code]=0);
-c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);touch[e.pointerId]={move:e.pointerType!='mouse'&&e.clientX<innerWidth/2,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,t0:performance.now(),far:0};if(e.pointerType=='mouse')e.button==2?toss():hit()});
-addEventListener('contextmenu',e=>e.preventDefault());
-c.addEventListener('pointermove',e=>{const t=touch[e.pointerId];if(!t)return;if(!t.move){t.far=Math.max(t.far,Math.hypot(e.clientX-t.sx,e.clientY-t.sy));yaw-=(e.clientX-t.x)*.007;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-t.y)*.005))}t.x=e.clientX;t.y=e.clientY});
-c.addEventListener('pointerup',e=>{const t=touch[e.pointerId];if(t&&!t.move&&t.far<12&&performance.now()-t.t0<300)hit()});
-for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>delete touch[e.pointerId]);
-
-let last=0;
-function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;let f=!!(keys.KeyW||keys.ArrowUp)-!!(keys.KeyS||keys.ArrowDown),r=!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft);
-for(const t of Object.values(touch))if(t.move){r+=(t.x-t.sx)/50;f-=(t.y-t.sy)/50}
-for(const t of Object.values(touch))if(!t.move&&t.far<12&&now-t.t0>300)hit(); // утримання — бити далі
-const m=Math.min(Math.hypot(f,r),1);
-if(m>.15){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),dx=fx*f-fz*r,dz=fz*f+fx*r,d=Math.hypot(dx,dz);
-let nx=P.x+dx/d*4*m*dt,nz=P.z+dz/d*4*m*dt;
-for(const o of props){const R=.38*o.s+.3,ox=nx-o.x,oz=nz-o.z,q=Math.hypot(ox,oz);if(q<R&&q>0){nx=o.x+ox/q*R;nz=o.z+oz/q*R}}
-P.x=Math.max(-75,Math.min(75,nx));P.z=Math.max(-75,Math.min(75,nz));
-const ta=Math.atan2(dx,dz);P.a+=Math.atan2(Math.sin(ta-P.a),Math.cos(ta-P.a))*Math.min(1,dt*10);P.walk+=dt*9*m;P.amp=Math.min(1,P.amp+dt*6)}
-else P.amp=Math.max(0,P.amp-dt*6);
-const w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio,2);
-if(c.width!=Math.round(w*k)||c.height!=Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
-gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
-const eye=[P.x,1.75+Math.abs(Math.sin(P.walk))*.05*P.amp,P.z];
-const t=1/Math.tan(.55),as=w/h,Pm=[t/as,0,0,0,0,t,0,0,0,0,-1.002,-1,0,0,-.1,0];
-const V=mul(RX(pitch),mul(RY(-yaw),T(-eye[0],-eye[1],-eye[2])));
-VPg=mul(Pm,V);gl.uniformMatrix4fv(uVP,false,VPg);gl.uniform3fv(uE,eye);
-// межа видимості по горизонталі (з урахуванням нахилу камери та ширини екрана)
-const half=Math.atan(Math.tan(.55)*as),wide=Math.abs(pitch)>.55?-1:Math.cos(Math.min(Math.PI,half+.5));
-world(eye);flying(dt);viewmodel(Pm,as,now,dt);updateMark();requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
-</script></body></html>
+// плавна форма по перерізах [y,x,z,ширина,глибина], згори вниз
+function loft(R,hem){const n=R.length-1,cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+return surf((u,v)=>{const s=Math.min(u*n,n-1e-6),i=s|0,t=s-i,g=k=>cr(R[Math.max(i-1,0)][k],R[i][k],R[i+1][k],R[Math.min(i+2,n)][k],t),a=v*2*Math.PI;
+let y=g(0);if(hem){const z=Math.abs((v*9%1+1)%1-.5)*2;y-=Math.max(0,(u-.82)/.18)*z*.085}
+return[g(1)+Math.cos(a)*Math.max(g(3),.001),y,g(2)+Math.sin(a)*Math.max(g(4),.001)]},48,54)}
+const both=f=>[-1,1].map(f);
+const TORSO=loft([[1.93,0,0,0,0],[1.91,0,0,.085,.08],[1.83,0,0,.11,.095],[1.77,0,0,.25,.13],[1.68,0,0,.262,.165],[1.58,0,.008,.25,.178],[1.46,0,.008,.248,.172],[1.34,0,0,.248,.16],[1.2,0,0,.248,.155],[1.08,0,0,.248,.16],[1.02,0,0,0,0]]);
+const BELT=loft([[1.22,0,0,0,0],[1.215,0,0,.234,.155],[1.15,0,0,.24,.159],[1.09,0,0,.256,.172],[1.085,0,0,0,0]]);
+c
