@@ -67,7 +67,7 @@ const at=u=>{const s=Math.min(u*n,n-1e-6),i=s|0,t=s-i;return[0,1,2,3].map(k=>cr(
 const key=JSON.stringify(pts);if(!tubeH.c[key])tubeH.c[key]=surf((u,v)=>{const e=.006,uu=Math.min(1-e,Math.max(e,u)),p=at(uu),p0=at(uu-e),p1=at(uu+e);
 let T0=[0,1,2].map(k=>p1[k]-p0[k]);const nm=a=>{const l=Math.hypot(...a)||1;return a.map(c=>c/l)},X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 T0=nm(T0);const A=nm(X(T0,[0,.2,1])),Bn=X(T0,A),w=v*2*Math.PI;/*округлі кінці*/
-const end=.07,cap=u<end?Math.sqrt(Math.max(0,1-((end-u)/end)**2)):u>1-end?Math.sqrt(Math.max(0,1-((u-1+end)/end)**2)):1,r=p[3]*cap,c=at(u);
+  const end=.07,cap=u<end?Math.sqrt(Math.max(0,1-((end-u)/end)**2)):u>1-end?Math.sqrt(Math.max(0,1-((u-1+end)/end)**2)):1,r=p[3]*cap,c=at(u);
 return[0,1,2].map(k=>c[k]+(A[k]*Math.cos(w)-Bn[k]*Math.sin(w))*r)},44,20);
 draw(tubeH.c[key],M,col)}tubeH.c={};const NAIL='#d9a28c',HSKIN='#d49a7e';function hands(M){/*ліва: передпліччя, долоня під каменем, великий палець спереду*/
 tubeH(M,[[-1.15,-3.4,2.3,.19],[-.52,-1.15,.25,.135],[-.35,-.72,.1,.095],[-.265,-.52,.02,.068],[-.215,-.43,0,.095]],HSKIN);
@@ -130,8 +130,7 @@ const sw=document.createElement('button');sw.textContent='ЗБРОЯ';sw.style.c
 document.body.appendChild(sw);sw.addEventListener('pointerdown',e=>{e.stopPropagation();setWeapon(1-weapon)});
 function setWeapon(w){if(w===weapon)return;weapon=w;swing=-1;throwing=false;equip=0;rf.eq=0;dot.style.display=w===1?'block':'none'}
 function fire(){if(weapon!==1||rf.eq<1||rf.cd>0)return;rf.cd=.12;rf.rec=1;rf.flash=.05;
-const f=fwd(),rt=[Math.cos(yaw),0,-Math.sin(yaw)],sp=.006,dir=f.map(c=>c+(Math.random()-.5)*sp);
-bullets.push({p:[P.x+f[0]*.9+rt[0]*.12,1.65+f[1]*.9,P.z+f[2]*.9+rt[2]*.12],v:dir.map(c=>c*75),age:0});pitch=Math.max(-1.2,pitch-.01)}
+const f=fwd(),rt=[Mbullets.push({p:[P.x+f[0]*.9+rt[0]*.12,1.65+f[1]*.9,P.z+f[2]*.9+rt[2]*.12],v:dir.map(c=>c*75),age:0});pitch=Math.max(-1.2,pitch-.01)}
 function bulletsStep(dt){for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.age+=dt;b.v[1]-=6*dt;let dead=b.age>2;
 for(let n=0;n<3&&!dead;n++){for(let k=0;k<3;k++)b.p[k]+=b.v[k]*dt/3;if(b.p[1]<=.03)dead=true;
 for(const o of props){if(Math.hypot(b.p[0]-o.x,b.p[2]-o.z)<.29*o.s+.05&&b.p[1]<4*o.s){dead=true;break}}}
@@ -167,4 +166,34 @@ sp(2.0,-.75,-.4,.3,.15,.15,HSKIN,.16);/*ліва кисть: долоня збо
 for(let i=0;i<4;i++)sp(-1.0,-.95-i*.27,-.15,.2,.15,.42,HSKIN,.16);sp(.3,-.9,-.42,.28,.15,.15,HSKIN,.16);
 gl.uniform1f(uR,0);gl.uniform1f(uF,0)}function rifleView(Pm,as,now,dt){
 rf.eq=Math.min(1,rf.eq+dt*3.5);rf.cd=Math.max(0,rf.cd-dt);rf.rec=Math.max(0,rf.rec-dt*8);rf.flash=Math.max(0,rf.flash-dt);
-con
+const d=Math.max(1.12,.95/as),down=(1-rf.eq)**2,bxx=Math.cos(P.walk)*.016*P.amp,byy=Math.abs(Math.sin(P.walk))*.022*P.amp+Math.sin(now/650)*.006,k=rf.rec;
+const M=mul(T((as<1?0:.05)+bxx,-.2-(d-1.12)*.4-byy-down*.9,-d+k*.08),RX(down*.7+k*.04));
+gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(uVP,false,Pm);gl.uniform3fv(uE,[0,0,0]);
+const Bl=mul(T(as<1?.3:.5,-.2,-.1),mul(RY(.28),S(.105,.105,.105)));drawRifle(mul(M,Bl),M,Bl)}/*керування: ліва половина — рух, права — камера*/
+let yaw=0,pitch=0;const btn=document.createElement('button');btn.id='throw';btn.textContent='КИНУТИ';document.body.appendChild(btn);btn.addEventListener('pointerdown',e=>{e.stopPropagation();toss()});const hit=()=>{if(weapon===1){fire();return}if(held&&swing<0&&equip>=1){swing=0;struck=false}};const keys={},touch={};
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space')hit();if(e.code=='KeyG')toss();if(e.code=='Digit1')setWeapon(0);if(e.code=='Digit2')setWeapon(1);if(e.code=='KeyQ')setWeapon(1-weapon);});
+addEventListener('keyup',e=>keys[e.code]=0);
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);touch[e.pointerId]={move:e.pointerType!='mouse'&&e.clientX<innerWidth/2,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,t0:performance.now(),far:0};if(e.pointerType=='mouse')e.button==2?toss():hit()});
+addEventListener('contextmenu',e=>e.preventDefault());
+c.addEventListener('pointermove',e=>{const t=touch[e.pointerId];if(!t)return;if(!t.move){t.far=Math.max(t.far,Math.hypot(e.clientX-t.sx,e.clientY-t.sy));yaw-=(e.clientX-t.x)*.007;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-t.y)*.005))}t.x=e.clientX;t.y=e.clientY});
+c.addEventListener('pointerup',e=>{const t=touch[e.pointerId];if(t&&!t.move&&t.far<12&&performance.now()-t.t0<300)hit()});
+for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>delete touch[e.pointerId]);let last=0;
+function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;let f=!!(keys.KeyW||keys.ArrowUp)-!!(keys.KeyS||keys.ArrowDown),r=!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft);
+for(const t of Object.values(touch))if(t.move){r+=(t.x-t.sx)/50;f-=(t.y-t.sy)/50}
+for(const t of Object.values(touch))if(!t.move&&t.far<12&&now-t.t0>300)hit();/*утримання — бити далі*/
+const m=Math.min(Math.hypot(f,r),1);if(m>.15){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),dx=fx*f-fz*r,dz=fz*f+fx*r,d=Math.hypot(dx,dz);
+let nx=P.x+dx/d*4*m*dt,nz=P.z+dz/d*4*m*dt;
+for(const o of props){const R=.38*o.s+.3,ox=nx-o.x,oz=nz-o.z,q=Math.hypot(ox,oz);if(q<R&&q>0){nx=o.x+ox/q*R;nz=o.z+oz/q*R}}
+P.x=Math.max(-75,Math.min(75,nx));P.z=Math.max(-75,Math.min(75,nz));
+const ta=Math.atan2(dx,dz);P.a+=Math.atan2(Math.sin(ta-P.a),Math.cos(ta-P.a))*Math.min(1,dt*10);P.walk+=dt*9*m;P.amp=Math.min(1,P.amp+dt*6)}
+else P.amp=Math.max(0,P.amp-dt*6);const w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio,2);
+if(c.width!=Math.round(w*k)||c.height!=Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+const eye=[P.x,1.75+Math.abs(Math.sin(P.walk))*.05*P.amp,P.z];const t=1/Math.tan(.55),as=w/h,Pm=[t/as,0,0,0,0,t,0,0,0,0,-1.002,-1,0,0,-.1,0];
+const V=mul(RX(pitch),mul(RY(-yaw),T(-eye[0],-eye[1],-eye[2])));VPg=mul(Pm,V);gl.uniformMatrix4fv(uVP,false,VPg);gl.uniform3fv(uE,eye);
+/*межа видимості по горизонталі (з урахуванням нахилу камери та ширини екрана)*/
+const half=Math.atan(Math.tan(.55)*as),wide=Math.abs(pitch)>.55?-1:Math.cos(Math.min(Math.PI,half+.5));
+world(eye);flying(dt);bulletsStep(dt);viewmodel(Pm,as,now,dt);updateMark();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></body></html>
+ath.cos(yaw),0,-Math.sin(yaw)],sp=.006,dir=f.map(c=>c+(Math.random()-.5)*sp);
+  
