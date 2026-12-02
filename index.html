@@ -53,9 +53,6 @@ P(a,0,1);P(b,0,1);P(b,1,top);P(a,0,1);P(b,1,top);P(a,1,top)}return mesh(v)}
 const SPH=ball(16,12),ROCK=ball(6,4),CYL=tube(12,1),TAPER=tube(12,.72),CONE=tube(8,0),
 GROUND=mesh([-1,0,-1,0,1,0,1,0,1,0,1,0,1,0,-1,0,1,0,-1,0,-1,0,1,0,-1,0,1,0,1,0,1,0,1,0,1,0]);
 
-const BOX=(()=>{const v=[];for(let a=0;a<3;a++)for(const sg of[-1,1]){const u=(a+1)%3,w=(a+2)%3,n=[0,0,0];n[a]=sg;
-const Q=(i,j)=>{const p=[0,0,0];p[a]=sg*.5;p[u]=i-.5;p[w]=j-.5;return p};
-for(const q of[Q(0,0),Q(1,0),Q(1,1),Q(0,0),Q(1,1),Q(0,1)])v.push(...q,...n)}return mesh(v)})();
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 function draw(m,M,col){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);['p','n'].forEach((a,i)=>{const l=gl.getAttribLocation(pr,a);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,i*12)});
 gl.uniformMatrix4fv(uM,false,M);gl.uniform3fv(uC,hex(col));gl.uniform1f(uO,0);gl.drawArrays(gl.TRIANGLES,0,m.n);
@@ -107,7 +104,7 @@ const KEY=[[0,0,0,0,0,0,0],[.36,-.06,.92,.3,1.15,0,.05],[.46,-.06,.98,.33,1.3,0,
 function pose(t){let i=0;while(i<KEY.length-2&&t>KEY[i+1][0])i++;const a=KEY[i],b=KEY[i+1];let k=(t-a[0])/(b[0]-a[0]);k=i==1?k*k:k*k*(3-2*k);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*k)}
 let held=true,throwing=false,rock=null;
 const fwd=()=>[-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
-function toss(){if(weapon===0&&held&&swing<0&&equip>=1){swing=0;throwing=true}}
+function toss(){if(held&&swing<0&&equip>=1){swing=0;throwing=true}}
 function release(){const f=fwd();held=false;rock={p:[P.x+f[0]*.7,1.75+f[1]*.7,P.z+f[2]*.7],v:[f[0]*15,f[1]*15+2.5,f[2]*15],spin:0,age:0}}
 function flying(dt){if(!rock)return;const p=rock.p,v=rock.v,R=.14;rock.age+=dt;v[1]-=14*dt;const st=Math.max(1,Math.ceil(Math.hypot(...v)*dt/.12));for(let n=0;n<st;n++){for(let i=0;i<3;i++)p[i]+=v[i]*dt/st;
 for(const o of props){const dx=p[0]-o.x,dz=p[2]-o.z,q=Math.hypot(dx,dz),m=.29*o.s+R;
@@ -136,7 +133,7 @@ if(!old||Math.hypot((m.th-old.th)*markR(o),m.y-old.y)>.5)break}o.mk=m}
 function treeMark(o){if(!o.mk)newMark(o);return[o.x+Math.cos(o.mk.th)*markR(o),o.mk.y,o.z+Math.sin(o.mk.th)*markR(o)]}
 // хрестик прив'язаний до дерева, на яке дивишся
 function updateMark(){let show=false;
-if(held&&VPg&&weapon===0){const e=[P.x,1.75,P.z],f=fwd();let best=-1,obj=null;
+if(held&&VPg){const e=[P.x,1.75,P.z],f=fwd();let best=-1,obj=null;
 for(const o of props){const t=rayCyl(e,f,o.x,o.z,.4*o.s+.12,4.5*o.s);if(t>=0&&(best<0||t<best)){best=t;obj=o}}
 if(obj&&obj.mk){const p=treeMark(obj),nx=Math.cos(obj.mk.th),nz=Math.sin(obj.mk.th),vx=P.x-p[0],vz=P.z-p[2];
 if((nx*vx+nz*vz)/Math.hypot(vx,vz)>.15){const V=VPg,x=V[0]*p[0]+V[4]*p[1]+V[8]*p[2]+V[12],y=V[1]*p[0]+V[5]*p[1]+V[9]*p[2]+V[13],w=V[3]*p[0]+V[7]*p[1]+V[11]*p[2]+V[15];
@@ -155,8 +152,7 @@ else{cloth+=HEMP_CLOTH;popup('Тканина',HEMP_CLOTH);plants.splice(plants.i
 showInv()}
 
 function viewmodel(Pm,as,now,dt){
-btn.hidden=!held||weapon===1;
-if(weapon===1){rifleView(Pm,as,now,dt);return}
+btn.hidden=!held;
 if(!held&&swing<0)return;
 equip=Math.min(1,equip+dt*3.5);
 if(swing>=0){swing+=dt/DUR;if(!throwing&&!struck&&swing>=.6){struck=true;strike()}if(throwing&&held&&swing>=.54)release();if(swing>=1){swing=-1;throwing=false}}
@@ -167,73 +163,37 @@ gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(uVP,false,Pm);gl.uniform3fv(uE
 if(held){gl.uniform1f(uR,1);draw(STONE,mul(M,mul(T(.065,-.06,.02),mul(RZ(.13),S(.37,.25,.24)))),'#8a8278')}
 gl.uniform1f(uR,.16);gl.uniform1f(uF,.3);hands(M);gl.uniform1f(uR,0);gl.uniform1f(uF,0)}
 
-// ===== саморобна гвинтівка (клавіші 1/2/Q або кнопка ЗБРОЯ) =====
-let weapon=0;const rf={eq:0,rec:0,flash:0,cd:0},bullets=[];
-const dot=document.createElement('div');dot.style.cssText='position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;border:1px solid #0008;pointer-events:none;display:none';document.body.appendChild(dot);
-const sw=document.createElement('button');sw.textContent='ЗБРОЯ';sw.style.cssText='position:fixed;right:18px;bottom:calc(46% + 84px);width:70px;height:46px;border-radius:12px;border:2px solid #fff8;background:#0005;color:#fff;font:bold 12px sans-serif';
-document.body.appendChild(sw);sw.addEventListener('pointerdown',e=>{e.stopPropagation();setWeapon(1-weapon)});
-function setWeapon(w){if(w===weapon)return;weapon=w;swing=-1;throwing=false;equip=0;rf.eq=0;dot.style.display=w===1?'block':'none'}
-function fire(){if(weapon!==1||rf.eq<1||rf.cd>0)return;rf.cd=.12;rf.rec=1;rf.flash=.05;
-const f=fwd(),rt=[Math.cos(yaw),0,-Math.sin(yaw)],sp=.006,dir=f.map(c=>c+(Math.random()-.5)*sp);
-bullets.push({p:[P.x+f[0]*.9+rt[0]*.12,1.65+f[1]*.9,P.z+f[2]*.9+rt[2]*.12],v:dir.map(c=>c*75),age:0});
-pitch=Math.max(-1.2,pitch-.01)}
-function bulletsStep(dt){for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.age+=dt;b.v[1]-=6*dt;let dead=b.age>2;
-for(let n=0;n<3&&!dead;n++){for(let k=0;k<3;k++)b.p[k]+=b.v[k]*dt/3;if(b.p[1]<=.03)dead=true;
-for(const o of props){if(Math.hypot(b.p[0]-o.x,b.p[2]-o.z)<.29*o.s+.05&&b.p[1]<4*o.s){dead=true;break}}}
-if(dead){bullets.splice(i,1);continue}
-const hz=Math.hypot(b.v[0],b.v[2]);gl.uniform1f(uR,0);gl.uniform1f(uF,1);
-draw(SPH,mul(T(...b.p),mul(RY(Math.atan2(b.v[0],b.v[2])),mul(RX(-Math.atan2(b.v[1],hz)),S(.025,.025,.3)))),'#ffe9a0');gl.uniform1f(uF,0)}}
-function drawRifle(Bf,M,Bl){
-const bx=(x,y,z,w,h,d,col,rk=.45,rot=0)=>{gl.uniform1f(uR,rk);draw(BOX,mul(Bf,mul(T(z,y,x),mul(RX(-rot),S(d,h,w)))),col)};
-const cy=(x0,x1,y,r,col,rk=.45)=>{gl.uniform1f(uR,rk);draw(CYL,mul(Bf,mul(T(0,y,x0),mul(RX(Math.PI/2),S(r,x1-x0,r)))),col)};
-const sp=(x,y,z,sx,sy,sz,col,rk=.3)=>{gl.uniform1f(uR,rk);draw(SPH,mul(Bf,mul(T(z,y,x),S(sz,sy,sx))),col)};
-const RUST='#a8653c',RUST2='#8a4f30',WOOD='#cdb070',OLIVE='#7d7a3a',DARK='#33363a';
-// корпус і цівка
-bx(0,0,0,5,1.1,1,WOOD,.4);bx(-4.6,.45,0,2.7,.22,.55,WOOD,.4);
-// ствол, ізострічка, мушка
-cy(-6.5,-1.5,.7,.22,RUST);cy(-2.15,-1.15,.7,.31,RUST2);cy(-6.65,-6.5,.7,.13,'#222');
-cy(-5.15,-4.65,.7,.24,'#78a2b0',.1);cy(-3.65,-2.95,.7,.24,OLIVE,.1);
-bx(-6.45,1.1,0,.2,.55,.18,RUST);
-// ствольна коробка, купол, цілик
-bx(1.55,.92,0,1.75,.75,.98,RUST2);bx(1.6,1.33,0,1.2,.1,.8,'#4a4a4c',.2);
-sp(2.78,.88,0,.44,.44,.44,'#2b2d31',.05);cy(2.55,3.0,.86,.5,OLIVE,.1);
-bx(.95,1.48,.22,.05,.32,.05,RUST);bx(.95,1.48,-.22,.05,.32,.05,RUST);
-// пружина, штовхач, болт
-cy(-1.4,.4,1.0,.05,DARK,.2);
-for(let i=0;i<=56;i++){const t=i/56,a=t*Math.PI*14;sp(-1.15+t*1.55,1.0+Math.cos(a)*.18,Math.sin(a)*.18,.06,.06,.06,'#555',.2)}
-cy(-1.5,-1.3,1.0,.17,'#2b2d31',.1);
-// задній блок, прикладна труба, потиличник, скоба
-bx(2.95,.08,0,.95,1.25,1.15,DARK,.3);cy(3.55,7.8,.2,.15,'#b4754c',.2);cy(3.37,3.72,.2,.2,'#2b2d31',.1);
-bx(7.7,-.42,0,.2,1.9,.72,'#7a3f2c',.5);bx(5.75,-.51,0,2.76,.13,.13,'#4a4a4c',.2,-.441);bx(7.2,-1.2,0,.4,.22,.3,RUST);
-// ремінці та мотузка
-bx(-1.25,.1,0,.13,1.35,1.12,'#3a3a3c',.2,.16);bx(-.85,.1,0,.13,1.35,1.12,'#3a3a3c',.2,-.16);
-bx(2,.58,0,.1,.04,1.04,'#cdb680',.1);bx(2,-.56,0,.1,.04,1.04,'#cdb680',.1);bx(2,.0,.52,.1,1.2,.04,'#cdb680',.1);bx(2,.0,-.52,.1,1.2,.04,'#cdb680',.1);
-// магазин (іржавий) і руків'я-магазин в ізострічці
-bx(-.4,-1.45,0,1.25,1.9,.82,RUST,.45,.04);bx(-.4,-.58,0,1.3,.1,.86,DARK,.2);
-bx(1.5,-1.3,0,.9,1.55,.7,RUST2);
-for(let i=0;i<4;i++)bx(1.5,-.85-i*.38,0,1,.3,.76,OLIVE,.1,i%2?.4:-.4);
-bx(1.5,-2.3,0,1.0,.06,.74,DARK,.2);bx(1,-2.1,0,.06,.4,.74,DARK,.2);bx(2,-2.1,0,.06,.4,.74,DARK,.2);
-// спалах пострілу
-if(rf.flash>0){gl.uniform1f(uF,1);sp(-7.2,.7,0,.8,.8,.8,'#ffd36a',0);sp(-7.9,.7,0,.5,.5,.5,'#fff3c0',0);gl.uniform1f(uF,0)}
-// руки: передпліччя йдуть знизу, права на руків'ї, ліва під магазином
-const tp=(x,y,z)=>[Bl[0]*z+Bl[4]*y+Bl[8]*x+Bl[12],Bl[1]*z+Bl[5]*y+Bl[9]*x+Bl[13],Bl[2]*z+Bl[6]*y+Bl[10]*x+Bl[14]];
-const arm=(w,sx,r)=>{const e=[w[0]*.9+(sx)*.1,w[1]-.04,w[2]+.06],s=[w[0]+sx,-1.75,w[2]+1.9],m=[w[0]+sx*.45,w[1]-.55,w[2]+.8];
-tubeH(M,[[...s,.2],[...m,.14],[...w,r],[...e,r*.9]],HSKIN)};
-gl.uniform1f(uR,.16);gl.uniform1f(uF,.3);
-const wr=tp(1.9,-1.15,-.8),wl=tp(-.5,-1.75,-.85);
-arm(wr,-.55,.105);arm(wl,.75,.105);
-// права кисть: долоня збоку руків'я, пальці спереду, великий палець ззаду
-sp(1.5,-1.0,-.46,.55,.62,.28,HSKIN,.16);
-for(let i=0;i<4;i++)sp(1.02,-.7-i*.28,-.15,.2,.15,.42,HSKIN,.16);
-sp(2.0,-.75,-.4,.3,.15,.15,HSKIN,.16);
-// ліва кисть: долоня збоку магазина, пальці огинають спереду
-sp(-.35,-1.35,-.5,.6,.55,.28,HSKIN,.16);
-for(let i=0;i<4;i++)sp(-1.0,-.95-i*.27,-.15,.2,.15,.42,HSKIN,.16);
-sp(.3,-.9,-.42,.28,.15,.15,HSKIN,.16);
-gl.uniform1f(uR,0);gl.uniform1f(uF,0)}
-function rifleView(Pm,as,now,dt){
-rf.eq=Math.min(1,rf.eq+dt*3.5);rf.cd=Math.max(0,rf.cd-dt);rf.rec=Math.max(0,rf.rec-dt*8);rf.flash=Math.max(0,rf.flash-dt);
-const d=Math.max(1.12,.95/as),down=(1-rf.eq)**2,bxx=Math.cos(P.walk)*.016*P.amp,byy=Math.abs(Math.sin(P.walk))*.022*P.amp+Math.sin(now/650)*.006,k=rf.rec;
-const M=mul(T((as<1?0:.05)+bxx,-.2-(d-1.12)*.4-byy-down*.9,-d+k*.08),RX(down*.7+k*.04));
-gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(uVP,false,Pm);gl.uniform3fv(uE,[0,0,0]);
-const Bl=mul(T(as<1?.3:.5,-.2,-.1),m
+// керування: ліва половина — рух, права — камера
+let yaw=0,pitch=0;const btn=document.createElement('button');btn.id='throw';btn.textContent='КИНУТИ';document.body.appendChild(btn);btn.addEventListener('pointerdown',e=>{e.stopPropagation();toss()});const hit=()=>{if(held&&swing<0&&equip>=1){swing=0;struck=false}};const keys={},touch={};
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space')hit();if(e.code=='KeyG')toss();});
+addEventListener('keyup',e=>keys[e.code]=0);
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);touch[e.pointerId]={move:e.pointerType!='mouse'&&e.clientX<innerWidth/2,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,t0:performance.now(),far:0};if(e.pointerType=='mouse')e.button==2?toss():hit()});
+addEventListener('contextmenu',e=>e.preventDefault());
+c.addEventListener('pointermove',e=>{const t=touch[e.pointerId];if(!t)return;if(!t.move){t.far=Math.max(t.far,Math.hypot(e.clientX-t.sx,e.clientY-t.sy));yaw-=(e.clientX-t.x)*.007;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-t.y)*.005))}t.x=e.clientX;t.y=e.clientY});
+c.addEventListener('pointerup',e=>{const t=touch[e.pointerId];if(t&&!t.move&&t.far<12&&performance.now()-t.t0<300)hit()});
+for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>delete touch[e.pointerId]);
+
+let last=0;
+function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;let f=!!(keys.KeyW||keys.ArrowUp)-!!(keys.KeyS||keys.ArrowDown),r=!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft);
+for(const t of Object.values(touch))if(t.move){r+=(t.x-t.sx)/50;f-=(t.y-t.sy)/50}
+for(const t of Object.values(touch))if(!t.move&&t.far<12&&now-t.t0>300)hit(); // утримання — бити далі
+const m=Math.min(Math.hypot(f,r),1);
+if(m>.15){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),dx=fx*f-fz*r,dz=fz*f+fx*r,d=Math.hypot(dx,dz);
+let nx=P.x+dx/d*4*m*dt,nz=P.z+dz/d*4*m*dt;
+for(const o of props){const R=.38*o.s+.3,ox=nx-o.x,oz=nz-o.z,q=Math.hypot(ox,oz);if(q<R&&q>0){nx=o.x+ox/q*R;nz=o.z+oz/q*R}}
+P.x=Math.max(-75,Math.min(75,nx));P.z=Math.max(-75,Math.min(75,nz));
+const ta=Math.atan2(dx,dz);P.a+=Math.atan2(Math.sin(ta-P.a),Math.cos(ta-P.a))*Math.min(1,dt*10);P.walk+=dt*9*m;P.amp=Math.min(1,P.amp+dt*6)}
+else P.amp=Math.max(0,P.amp-dt*6);
+const w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio,2);
+if(c.width!=Math.round(w*k)||c.height!=Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+const eye=[P.x,1.75+Math.abs(Math.sin(P.walk))*.05*P.amp,P.z];
+const t=1/Math.tan(.55),as=w/h,Pm=[t/as,0,0,0,0,t,0,0,0,0,-1.002,-1,0,0,-.1,0];
+const V=mul(RX(pitch),mul(RY(-yaw),T(-eye[0],-eye[1],-eye[2])));
+VPg=mul(Pm,V);gl.uniformMatrix4fv(uVP,false,VPg);gl.uniform3fv(uE,eye);
+// межа видимості по горизонталі (з урахуванням нахилу камери та ширини екрана)
+const half=Math.atan(Math.tan(.55)*as),wide=Math.abs(pitch)>.55?-1:Math.cos(Math.min(Math.PI,half+.5));
+world(eye);flying(dt);viewmodel(Pm,as,now,dt);updateMark();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>
+
