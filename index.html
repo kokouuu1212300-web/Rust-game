@@ -177,7 +177,8 @@ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);touch[e.po
 addEventListener('contextmenu',e=>e.preventDefault());
 c.addEventListener('pointermove',e=>{const t=touch[e.pointerId];if(!t)return;if(!t.move){t.far=Math.max(t.far,Math.hypot(e.clientX-t.sx,e.clientY-t.sy));yaw-=(e.clientX-t.x)*.007;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-t.y)*.005))}t.x=e.clientX;t.y=e.clientY});
 c.addEventListener('pointerup',e=>{const t=touch[e.pointerId];if(t&&!t.move&&t.far<12&&performance.now()-t.t0<300)hit()});
-for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>delete touch[e.pointerId]);let last=0;
+for(const n of['pointerupath.cos(yaw),0,-Math.sin(yaw)],sp=.006,dir=f.map(c=>c+(Math.random()-.5)*sp);
+  ','pointercancel'])c.addEventListener(n,e=>delete touch[e.pointerId]);let last=0;
 function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;let f=!!(keys.KeyW||keys.ArrowUp)-!!(keys.KeyS||keys.ArrowDown),r=!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft);
 for(const t of Object.values(touch))if(t.move){r+=(t.x-t.sx)/50;f-=(t.y-t.sy)/50}
 for(const t of Object.values(touch))if(!t.move&&t.far<12&&now-t.t0>300)hit();/*утримання — бити далі*/
@@ -194,6 +195,5 @@ const V=mul(RX(pitch),mul(RY(-yaw),T(-eye[0],-eye[1],-eye[2])));VPg=mul(Pm,V);gl
 /*межа видимості по горизонталі (з урахуванням нахилу камери та ширини екрана)*/
 const half=Math.atan(Math.tan(.55)*as),wide=Math.abs(pitch)>.55?-1:Math.cos(Math.min(Math.PI,half+.5));
 world(eye);flying(dt);bulletsStep(dt);viewmodel(Pm,as,now,dt);updateMark();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-</script></body></html>
-ath.cos(yaw),0,-Math.sin(yaw)],sp=.006,dir=f.map(c=>c+(Math.random()-.5)*sp);
-  
+</script></body></html>.
+
