@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="uk"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Виживання 3D</title>
@@ -168,4 +168,52 @@ for(let i=0;i<=28;i++){const t=i/28,a=t*Math.PI*14;gl.uniform1f(uR,.2);draw(ROCK
 cy(-1.5,-1.3,1.0,.17,'#2b2d31',.1);/*задній блок, прикладна труба, потиличник, скоба*/
 bx(2.95,.08,0,.95,1.25,1.15,DARK,.3);cy(3.55,7.8,.2,.15,'#b4754c',.2);cy(3.37,3.72,.2,.2,'#2b2d31',.1);
 bx(7.7,-.42,0,.2,1.9,.72,'#7a3f2c',.5);bx(5.75,-.51,0,2.76,.13,.13,'#4a4a4c',.2,-.441);bx(7.2,-1.2,0,.4,.22,.3,RUST);
-/*ремінці та мотузка*/bx(-1.25,.1,0,.13,1.35,1.12,'#3a3a3c',.2,.16);bx(-.85,.1,0,.13,1.35,1.12,'#3a3a3c',.2,-.16)
+/*ремінці та мотузка*/bx(-1.25,.1,0,.13,1.35,1.12,'#3a3a3c',.2,.16);bx(-.85,.1,0,.13,1.35,1.12,'#3a3a3c',.2,-.16);
+bx(2,.58,0,.1,.04,1.04,'#cdb680',.1);bx(2,-.56,0,.1,.04,1.04,'#cdb680',.1);bx(2,.0,.52,.1,1.2,.04,'#cdb680',.1);bx(2,.0,-.52,.1,1.2,.04,'#cdb680',.1);
+/*магазин (іржавий) і руків'я-магазин в ізострічці*/bx(-.4,-1.45,0,1.25,1.9,.82,RUST,.45,.04);bx(-.4,-.58,0,1.3,.1,.86,DARK,.2);
+bx(1.5,-1.3,0,.9,1.55,.7,RUST2);for(let i=0;i<4;i++)bx(1.5,-.85-i*.38,0,1,.3,.76,OLIVE,.1,i%2?.4:-.4);
+bx(1.5,-2.3,0,1.0,.06,.74,DARK,.2);bx(1,-2.1,0,.06,.4,.74,DARK,.2);bx(2,-2.1,0,.06,.4,.74,DARK,.2);/*спалах пострілу*/
+if(rf.flash>0){gl.uniform1f(uF,1);sp(-7.2,.7,0,.8,.8,.8,'#ffd36a',0);sp(-7.9,.7,0,.5,.5,.5,'#fff3c0',0);gl.uniform1f(uF,0)}
+/*руки: передпліччя йдуть знизу, права на руків'ї, ліва під магазином*/
+const tp=(x,y,z)=>[Bl[0]*z+Bl[4]*y+Bl[8]*x+Bl[12],Bl[1]*z+Bl[5]*y+Bl[9]*x+Bl[13],Bl[2]*z+Bl[6]*y+Bl[10]*x+Bl[14]];
+const AM=mul(Bf,I0),arm=(w,sx,r)=>{const e=[w[0]*.9+(sx)*.1,w[1]-.04,w[2]+.06],s=[w[0]+sx,-1.75,w[2]+1.9],m=[w[0]+sx*.45,w[1]-.55,w[2]+.8];
+tubeH(AM,[[...s,.2],[...m,.14],[...w,r],[...e,r*.9]],HSKIN)};gl.uniform1f(uR,.16);gl.uniform1f(uF,.3);
+const wr=tp(1.9,-1.15,-.8),wl=tp(-.5,-1.75,-.85);arm(wr,-.55,.105);arm(wl,.75,.105);
+/*права кисть: долоня збоку руків'я, пальці спереду, великий палець ззаду*/
+sp(1.5,-1.0,-.46,.55,.62,.28,HSKIN,.16);for(let i=0;i<4;i++)sp(1.02,-.7-i*.28,-.15,.2,.15,.42,HSKIN,.16);
+sp(2.0,-.75,-.4,.3,.15,.15,HSKIN,.16);/*ліва кисть: долоня збоку магазина, пальці огинають спереду*/sp(-.35,-1.35,-.5,.6,.55,.28,HSKIN,.16);
+for(let i=0;i<4;i++)sp(-1.0,-.95-i*.27,-.15,.2,.15,.42,HSKIN,.16);sp(.3,-.9,-.42,.28,.15,.15,HSKIN,.16);
+gl.uniform1f(uR,0);gl.uniform1f(uF,0)}function rifleView(Pm,as,now,dt){
+rf.eq=Math.min(1,rf.eq+dt*3.5);rf.cd=Math.max(0,rf.cd-dt);rf.rec=Math.max(0,rf.rec-dt*8);rf.flash=Math.max(0,rf.flash-dt);
+const want=aimBtn||keys.ShiftLeft||keys.ShiftRight||rmb;rf.ads+=((want&&rf.eq>=1?1:0)-rf.ads)*Math.min(1,dt*10);const a=rf.ads;dot.style.opacity=1;
+const d=Math.max(1.12,.95/as),down=(1-rf.eq)**2,bxx=Math.cos(P.walk)*.016*P.amp*(1-a),byy=(Math.abs(Math.sin(P.walk))*.022*P.amp+Math.sin(now/650)*.006)*(1-.7*a),k=rf.rec;
+const M=mul(T(((as<1?0:.05)+bxx)*(1-a),(-.2-(d-1.12)*.4-byy-down*.9)*(1-a)-down*.9*a,-(d+(.72-d)*a)+k*.08),RX(down*.7+k*.04));
+gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(uVP,false,Pm);gl.uniform3fv(uE,[0,0,0]);
+/*цілення: рушниця в центрі, мушка на лінії прицілу*/const Bl=mul(T((as<1?.2:.38)*(1-a),-.2+.028*a,-.1),mul(RY(0),S(.105,.105,.105)));const bq=as<1?.2:.38,Bl0=mul(T(bq,-.2,-.1),mul(RY(0),S(.105,.105,.105))),I0=mul(S(1/.105,1/.105,1/.105),mul(RY(0),T(-bq,.2,.1)));drawRifle(mul(M,Bl),M,Bl0,I0)}/*керування: ліва половина — рух, права — камера*/
+let yaw=0,pitch=0,rmb=false,aimBtn=false;const abtn=document.createElement('button');abtn.textContent='ЦІЛИТИСЬ';abtn.style.cssText='position:fixed;right:18px;bottom:46%;width:70px;height:70px;border-radius:50%;border:2px solid #fff8;background:#0005;color:#fff;font:bold 11px sans-serif;display:none';document.body.appendChild(abtn);const jb=document.createElement('button');jb.textContent='СТРИБОК';jb.style.cssText='position:fixed;right:18px;bottom:calc(46% - 84px);width:70px;height:50px;border-radius:12px;border:2px solid #fff8;background:#0005;color:#fff;font:bold 11px sans-serif';document.body.appendChild(jb);jb.addEventListener('pointerdown',e=>{e.stopPropagation();jump()});abtn.addEventListener('pointerdown',e=>{e.stopPropagation();aimBtn=!aimBtn;abtn.style.background=aimBtn?'#e8322a99':'#0005'});addEventListener('pointerup',e=>{if(e.button===2)rmb=false});const btn=document.createElement('button');btn.id='throw';btn.textContent='КИНУТИ';document.body.appendChild(btn);btn.addEventListener('pointerdown',e=>{e.stopPropagation();toss()});const hit=()=>{if(weapon===1){fire();return}if(held&&swing<0&&equip>=1){swing=0;struck=false}};const keys={},touch={};
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space')hit();if(e.code=='KeyG')toss();if(e.code=='KeyJ')jump();if(e.code=='Digit1')setWeapon(0);if(e.code=='Digit2')setWeapon(1);if(e.code=='KeyQ')setWeapon(1-weapon);});
+addEventListener('keyup',e=>keys[e.code]=0);
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);touch[e.pointerId]={move:e.pointerType!='mouse'&&e.clientX<innerWidth/2,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,t0:performance.now(),far:0};if(e.pointerType=='mouse')e.button==2?(weapon===1?rmb=true:toss()):hit()});
+addEventListener('contextmenu',e=>e.preventDefault());
+c.addEventListener('pointermove',e=>{const t=touch[e.pointerId];if(!t)return;if(!t.move){t.far=Math.max(t.far,Math.hypot(e.clientX-t.sx,e.clientY-t.sy));const sk=1-.5*rf.ads;yaw-=(e.clientX-t.x)*.007*sk;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-t.y)*.005*sk))}t.x=e.clientX;t.y=e.clientY});
+c.addEventListener('pointerup',e=>{const t=touch[e.pointerId];if(t&&!t.move&&t.far<12&&performance.now()-t.t0<300)hit()});
+for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>delete touch[e.pointerId]);let last=0;
+function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;if(P.y>0||P.vy>0){P.vy-=14*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.vy=0}}let f=!!(keys.KeyW||keys.ArrowUp)-!!(keys.KeyS||keys.ArrowDown),r=!!(keys.KeyD||keys.ArrowRight)-!!(keys.KeyA||keys.ArrowLeft);
+for(const t of Object.values(touch))if(t.move){r+=(t.x-t.sx)/50;f-=(t.y-t.sy)/50}
+for(const t of Object.values(touch))if(!t.move&&t.far<12&&now-t.t0>300)hit();/*утримання — бити далі*/
+const m=Math.min(Math.hypot(f,r),1);if(m>.15){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),dx=fx*f-fz*r,dz=fz*f+fx*r,d=Math.hypot(dx,dz);
+let nx=P.x+dx/d*4*m*dt,nz=P.z+dz/d*4*m*dt;
+for(const o of props){const R=.38*o.s+.3,ox=nx-o.x,oz=nz-o.z,q=Math.hypot(ox,oz);if(q<R&&q>0){nx=o.x+ox/q*R;nz=o.z+oz/q*R}}
+P.x=Math.max(-75,Math.min(75,nx));P.z=Math.max(-75,Math.min(75,nz));
+const ta=Math.atan2(dx,dz);P.a+=Math.atan2(Math.sin(ta-P.a),Math.cos(ta-P.a))*Math.min(1,dt*10);P.walk+=dt*9*m;P.amp=Math.min(1,P.amp+dt*6)}
+else P.amp=Math.max(0,P.amp-dt*6);const w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio,1.5);
+if(c.width!=Math.round(w*k)||c.height!=Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+const eye=[P.x,1.75+P.y+Math.abs(Math.sin(P.walk))*.05*P.amp,P.z];const t=1/Math.tan(.55),as=w/h,Pm=[t/as,0,0,0,0,t,0,0,0,0,-1.002,-1,0,0,-.1,0],zk=1+.45*rf.ads,Pw=[t*zk/as,0,0,0,0,t*zk,0,0,0,0,-1.002,-1,0,0,-.1,0];
+const V=mul(RX(pitch),mul(RY(-yaw),T(-eye[0],-eye[1],-eye[2])));VPg=mul(Pw,V);gl.uniformMatrix4fv(uVP,false,VPg);gl.uniform3fv(uE,eye);
+/*межа видимості по горизонталі (з урахуванням нахилу камери та ширини екрана)*/
+const half=Math.atan(Math.tan(.55)*as),wide=Math.abs(pitch)>.55?-1:Math.cos(Math.min(Math.PI,half+.5));
+world(eye);flying(dt);bulletsStep(dt);viewmodel(Pm,as,now,dt);updateMark();requestAnimationFrame(frame)}
+for(let i=0;i<45;i++){const q=spot(3.5);if(q)props.push({x:q[0],z:q[1],s:.9+Math.random()*.35,v:i%3,rot:Math.random()*6.28})}
+requestAnimationFrame(frame);
+</script></body></html>
