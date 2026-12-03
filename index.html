@@ -162,4 +162,245 @@ XDXRhLhDTF87oVry4zFCKQ3wRoSpLsUOyfqXByCjpyz6YERNfvpinQkvchpaTCE0UvbkbrhBZ4+zyz90
 <script>(async()=>{try{const s=document.getElementById('d').textContent.replace(/\s/g,''),u=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),
 x=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text(),e=document.createElement('script');e.textContent=x;document.body.appendChild(e)}
 catch(r){document.body.insertAdjacentHTML('beforeend','<pre style="position:fixed;top:0;left:0;right:0;background:#900;color:#fff;margin:0;padding:8px;z-index:99;white-space:pre-wrap">ПОМИЛКА: '+r+'</pre>')}})();</script>
-</body></html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сухие деревья</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: one tall 3D stage, controls in a single row beneath it, short hint below. */
+  :root {
+    --bg: #ecebe8;
+    --fg: #23211f;
+    --muted: #6b6761;
+    --line: #cfccc6;
+    --stage-top: #d9d8d4;
+    --stage-bottom: #a9a7a1;
+    --accent: #7a4a24;
+    --accent-fg: #ffffff;
+    --btn: #f7f6f3;
+    --font-display: "Fraunces", Georgia, serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1a19; --fg: #ebe8e3; --muted: #9a958d; --line: #3a3835;
+      --stage-top: #4a4a4b; --stage-bottom: #232324;
+      --accent: #d29a62; --accent-fg: #1b1a19; --btn: #262524;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1a19; --fg: #ebe8e3; --muted: #9a958d; --line: #3a3835;
+    --stage-top: #4a4a4b; --stage-bottom: #232324;
+    --accent: #d29a62; --accent-fg: #1b1a19; --btn: #262524;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+    padding-block: 20px 28px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; line-height: 1.15; margin: 0; text-wrap: balance; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  .stage {
+    position: relative; width: 100%; height: min(62vh, 560px); min-height: 320px;
+    border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+    background: linear-gradient(to bottom, var(--stage-top), var(--stage-bottom));
+    touch-action: none;
+  }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 16px; text-align: center; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    font: inherit; font-size: 14px; color: var(--fg); background: var(--btn);
+    border: 1px solid var(--line); border-radius: 4px; padding: 8px 14px; cursor: pointer; min-height: 40px;
+  }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; margin: 0; }
+  .stats b { color: var(--fg); font-weight: 600; }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500&display=swap">
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Сухие деревья</h1>
+    <p class="sub">Три мёртвых ствола с изогнутыми ветками. Вращайте модель пальцем или мышью, колесо приближает.</p>
+  </header>
+  <div class="stage" id="stage"><div class="msg" id="msg">Загрузка модели…</div></div>
+  <div class="controls">
+    <button id="rot" aria-pressed="true">Авто-вращение</button>
+    <button id="wire" aria-pressed="false">Сетка</button>
+    <button id="reset">Сбросить вид</button>
+  </div>
+  <p class="stats" id="stats"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var msg = document.getElementById('msg');
+  if (!window.THREE || !THREE.OrbitControls) { msg.textContent = 'Не удалось загрузить 3D-библиотеку.'; return; }
+
+  // ---------- seeded random so the trees are identical on every load ----------
+  var seed = 7;
+  function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  function rr(a, b) { return a + (b - a) * rnd(); }
+
+  var pos = [], idx = [];
+  function sub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+  function norm(a) { var l = Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  function cross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+
+  function tube(pts, radii, seg, rough) {
+    var base = pos.length / 3, i, k;
+    for (i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      var t = norm(i < pts.length - 1 ? sub(pts[i+1], p) : sub(p, pts[i-1]));
+      var a = Math.abs(t[2]) < 0.9 ? [0,0,1] : [1,0,0];
+      var u = norm(cross(t, a)), v = cross(t, u);
+      for (k = 0; k < seg; k++) {
+        var g = 2 * Math.PI * k / seg, r = radii[i] * (1 + rough * rr(-1, 1));
+        var c = Math.cos(g), s = Math.sin(g);
+        pos.push(p[0] + r*(c*u[0]+s*v[0]), p[1] + r*(c*u[1]+s*v[1]), p[2] + r*(c*u[2]+s*v[2]));
+      }
+    }
+    for (i = 0; i < pts.length - 1; i++) {
+      for (k = 0; k < seg; k++) {
+        var a0 = base + i*seg + k, b0 = base + i*seg + (k+1)%seg;
+        idx.push(a0, b0, b0+seg, a0, b0+seg, a0+seg);
+      }
+    }
+    [0, pts.length - 1].forEach(function (ri, end) {
+      var c = pos.length / 3;
+      pos.push(pts[ri][0], pts[ri][1], pts[ri][2]);
+      for (k = 0; k < seg; k++) {
+        var a1 = base + ri*seg + k, b1 = base + ri*seg + (k+1)%seg;
+        if (end === 0) idx.push(c, b1, a1); else idx.push(c, a1, b1);
+      }
+    });
+  }
+
+  function branch(start, d, L, r0, depth) {
+    var n = 14, pts = [], rad = [], i;
+    for (i = 0; i <= n; i++) {
+      var s = i / n;
+      pts.push([
+        start[0] + d[0]*L*s + rr(-1,1)*0.02*L*s,
+        start[1] + L*0.4*Math.sin(Math.PI*0.85*s) - L*0.1*s*s + rr(-1,1)*0.01,
+        start[2] + d[2]*L*s + rr(-1,1)*0.02*L*s
+      ]);
+      rad.push(Math.max(r0*Math.pow(1 - s, 0.9), 0.004));
+    }
+    tube(pts, rad, 6, 0.05);
+    if (depth > 0) {
+      [0.35, 0.5, 0.65, 0.8].forEach(function (s) {
+        var j = Math.floor(s * n), a = rr(-1.2, 1.2);
+        var dd = norm([d[0]*Math.cos(a) - d[2]*Math.sin(a), 0, d[0]*Math.sin(a) + d[2]*Math.cos(a)]);
+        branch(pts[j], dd, L*rr(0.3, 0.45), rad[j]*0.6, depth - 1);
+      });
+    }
+  }
+
+  function trunk(x, H, r0, br) {
+    var n = 36, pts = [], rad = [], ph = rr(0, 6), i;
+    for (i = 0; i <= n; i++) {
+      var s = i / n;
+      pts.push([x + 0.15*Math.sin(ph + s*4)*s, H*s, 0.12*Math.sin(ph*2 + s*3)*s]);
+      rad.push(r0 * (1 - 0.45*s) * (1 + 0.12*Math.sin(s*30 + ph)));
+    }
+    tube(pts, rad, 12, 0.1);
+    br.forEach(function (b) {
+      var j = Math.floor(b[0] * n);
+      branch(pts[j], norm([b[1], 0, rr(-0.2, 0.2)]), b[2], rad[j]*0.5, b[3]);
+    });
+  }
+
+  trunk(-3.2, 5.6, 0.2,  [[0.78, -1, 1.6, 1]]);
+  trunk(0,    6.0, 0.22, [[0.74, -1, 2.6, 2]]);
+  trunk(3.2,  6.3, 0.21, [[0.66, -1, 1.8, 1]]);
+
+  // ---------- scene ----------
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (e) { msg.textContent = 'Ваш браузер не поддерживает WebGL.'; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  stage.appendChild(renderer.domElement);
+  msg.hidden = true;
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  var HOME = new THREE.Vector3(0, 3.4, 15);
+  var TARGET = new THREE.Vector3(0, 3.1, 0);
+  camera.position.copy(HOME);
+
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  var mat = new THREE.MeshStandardMaterial({ color: 0x6a5039, roughness: 0.95, metalness: 0, flatShading: true });
+  var mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  scene.add(mesh);
+
+  var ground = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.ShadowMaterial({ opacity: 0.28 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  scene.add(new THREE.HemisphereLight(0xdfe4ea, 0x4a4036, 0.85));
+  var sun = new THREE.DirectionalLight(0xfff1de, 0.9);
+  sun.position.set(-6, 10, 7);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -10; sun.shadow.camera.right = 10;
+  sun.shadow.camera.top = 10; sun.shadow.camera.bottom = -4;
+  scene.add(sun);
+
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.copy(TARGET);
+  controls.enableDamping = true;
+  controls.minDistance = 4; controls.maxDistance = 28;
+  controls.maxPolarAngle = Math.PI / 2 - 0.02;
+  controls.autoRotate = true; controls.autoRotateSpeed = 0.8;
+  controls.update();
+
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // keep all three trees in frame on narrow screens
+    camera.fov = w / h < 1 ? 58 : 38;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) controls.autoRotate = false;
+
+  (function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+
+  // ---------- controls ----------
+  var rotBtn = document.getElementById('rot'), wireBtn = document.getElementById('wire');
+  rotBtn.setAttribute('aria-pressed', String(controls.autoRotate));
+  rotBtn.onclick = function () { controls.autoRotate = !controls.autoRotate; rotBtn.setAttribute('aria-pressed', String(controls.autoRotate)); };
+  wireBtn.onclick = function () { mat.wireframe = !mat.wireframe; wireBtn.setAttribute('aria-pressed', String(mat.wireframe)); };
+  document.getElementById('reset').onclick = function () { camera.position.copy(HOME); controls.target.copy(TARGET); controls.update(); };
+
+  document.getElementById('stats').innerHTML =
+    '<span>Вершин: <b>' + (pos.length / 3).toLocaleString('ru-RU') + '</b></span>' +
+    '<span>Треугольников: <b>' + (idx.length / 3).toLocaleString('ru-RU') + '</b></span>' +
+    </body></html>
